@@ -11,7 +11,7 @@ Otras herramientas del repositorio: [ROMKit Scraper](tools/scraper/README.md)
 para carátulas y [Retro M3U Organizer](tools/m3u-organizer/README.md) para organizar
 discos y listas `.m3u`. Sus ejecutables siguen en la [release v0.32](https://github.com/jcarlosab/romkit/releases/tag/v0.32).
 Retro M3U Organizer conserva su licencia [GPL-3.0](tools/m3u-organizer/LICENSE).
-[Gestor de ROMs](gestor-roms/README.md) es una aplicación para Windows que detecta ROMs duplicadas y gestiona partidas guardadas y trucos.
+[Gestor de ROMs](tools/gestor-roms/README.md) es una aplicación para Windows que detecta ROMs duplicadas y gestiona partidas guardadas y trucos.
 
 Los [catálogos actuales de los proyectos](catalogs/README.md) se publican por petición
 del propietario y se abren directamente en Translator. No contienen ROMs ni extracciones.
@@ -34,7 +34,6 @@ Las dependencias y herramientas con licencia propia conservan sus términos;
 la MIT no cambia los derechos sobre juegos ni textos de `catalogs/`.
 
 Los scripts de desarrollo y distribución están en [scripts/desktop](scripts/desktop/README.md).
-El scraper y el organizador M3U están en `tools/`. Gestor de ROMs tiene su propio proyecto en `gestor-roms/`.
 
 En Translator, **Caracteres especiales…** muestra los caracteres de las traducciones,
 sus apariciones y compatibilidad con el codec. Asigna sustituciones, pulsa
@@ -223,15 +222,21 @@ escribir en Translator no necesariamente existen en la fuente del juego.
   usa la ROM y workspace originales y revisa los errores de bytes, controles e IDs.
   Un adaptador de lectura nuevo necesita también su adaptador de escritura.
 
-## Scraper de carátulas
+## Herramientas
+
+### Scraper de carátulas
 
 **ROMKit Scraper** busca y exporta carátulas para Cannoli, EmulationStation / RetroPie y ES-DE. Abre `dist/ROMKit Scraper.exe` o ejecuta `uv run python tools/scraper/romkit_scraper.py` desde la raíz del proyecto.
 
 Consulta [la guía del scraper](tools/scraper/README.md) para las fuentes, configuración, selección de carátulas y compilación. Studio y Translator mantienen sus instrucciones a continuación.
 
-## Organizador M3U
+### Organizador M3U
 
 **Retro M3U Organizer** genera listas para juegos multidisco. Ejecuta `python tools/m3u-organizer/run.py` o abre `dist/Retro M3U Organizer.exe`. Consulta [su guía](tools/m3u-organizer/README.md).
+
+### Gestor de ROMs
+
+Detecta duplicados, verifica ROMs y gestiona partidas guardadas y trucos. Desde la raíz del repositorio, compílalo con `cargo build --release --manifest-path tools/gestor-roms/Cargo.toml`. Consulta [su guía](tools/gestor-roms/README.md).
 
 ## Estructura
 
@@ -308,8 +313,8 @@ no se renumeran al publicar estos programas.
 Studio y Translator usan iconos pixel art originales de 16 × 16 píxeles, escalados
 sin suavizado: cartucho azul para Studio y bocadillo verde para Translator. Las
 acciones comparten el mismo estilo. Los SVG editables y sus versiones PNG e ICO
-están en `src/romkit_core/assets/`; `studio-favicon.ico` y `translator-favicon.ico`
-son las variantes para navegador si se necesitan. Las aplicaciones son de escritorio.
+están en `src/romkit_core/assets/`. Los archivos `studio.ico` y `translator.ico`
+también se pueden usar como favicon.
 
 ![Familia de iconos pixel art](docs/icons.png)
 

@@ -51,9 +51,6 @@ impl Entry {
             None => self.save.title.clone(),
         }
     }
-    pub fn orphan(&self) -> bool {
-        self.rom.is_none()
-    }
 }
 
 pub struct ScanResult {

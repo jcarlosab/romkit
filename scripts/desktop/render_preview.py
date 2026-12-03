@@ -6,7 +6,8 @@ import tempfile
 from dataclasses import replace
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/fixtures"))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests/fixtures"))
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont, QFontDatabase
@@ -28,7 +29,7 @@ def main():
     for filename in ("segoeui.ttf", "segoeuib.ttf"):
         QFontDatabase.addApplicationFont("C:/Windows/Fonts/" + filename)
     app.setFont(QFont("Segoe UI", 10))
-    output = Path(__file__).parent
+    output = ROOT / "docs"
     with tempfile.TemporaryDirectory(dir=output) as temporary:
         root = Path(temporary)
         source = root / "PSP-DEMO.iso"

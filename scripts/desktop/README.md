@@ -5,9 +5,9 @@ y sus adaptadores está en `src/`. `tools/` contiene las utilidades independient
 como Scraper y M3U Organizer.
 
 - `build.py`: compila los perfiles y verifica que cada ejecutable abre su ventana.
-- `studio.py` y `translator.py`: puntos de arranque usados por el empaquetador.
 - `package_release.py`: crea ZIP completos y sus hashes SHA-256.
 - `generate_icons.py`: genera los iconos originales de ROMKit.
+- `render_preview.py`: regenera las capturas de demostración en `docs/`. Ejecuta `uv run python scripts/desktop/render_preview.py` desde la raíz.
 - `snapshot_catalog.py`: copia los catálogos editoriales autorizados con sus hashes.
 
 Desde la raíz del repositorio:

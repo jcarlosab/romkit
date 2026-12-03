@@ -4,7 +4,7 @@ Busca, elige y guarda carátulas para Cannoli, EmulationStation / RetroPie y ES-
 
 ## Windows
 
-Descarga **ROMKit Scraper.exe** desde [Releases](https://github.com/jcarlosab/romkit/releases/latest) y guárdalo en una carpeta donde puedas escribir. No necesitas instalar Python. La aplicación crea `scraper_config.json` junto al ejecutable al aplicar la configuración o cerrar.
+Descarga **ROMKit.Scraper.exe** desde la [release v0.32](https://github.com/jcarlosab/romkit/releases/tag/v0.32) y guárdalo en una carpeta donde puedas escribir. No necesitas instalar Python. La aplicación crea `scraper_config.json` junto al ejecutable al aplicar la configuración o cerrar.
 
 ## Uso
 

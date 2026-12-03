@@ -40,14 +40,14 @@ romkit/
     digimon/
     pokapoka/
   scripts/
-    desktop/              # compilación, empaquetado, iconos y lanzadores
+    desktop/              # compilación, empaquetado y generación de recursos
+    translation/          # preparación y traducción editorial
   tools/
     scraper/              # herramienta adicional ya presente en el repositorio
     m3u-organizer/        # herramienta adicional ya presente en el repositorio
-  gestor-roms/           # aplicación independiente en Rust para Windows
+    gestor-roms/          # gestor de ROMs en Rust para Windows
   docs/
     git-layout.md
-    render_preview.py
     studio.png            # capturas con datos de demostración
     studio-info.png
     translator.png

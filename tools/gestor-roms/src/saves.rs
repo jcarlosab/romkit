@@ -27,8 +27,6 @@ impl Kind {
 #[derive(Clone, Debug)]
 pub struct Save {
     pub path: PathBuf,
-    /// Carpeta configurada en la que se encontró.
-    pub root: PathBuf,
     pub is_dir: bool,
     pub kind: Kind,
     pub emulator: String,
@@ -101,7 +99,7 @@ pub fn scan_saves(dirs: &[PathBuf], exclude: &[PathBuf]) -> Vec<Save> {
                     it.skip_current_dir();
                     continue;
                 }
-                if let Some(s) = dir_unit(p, root) {
+                if let Some(s) = dir_unit(p) {
                     if seen.insert(key) {
                         out.push(s);
                     }
@@ -112,7 +110,7 @@ pub fn scan_saves(dirs: &[PathBuf], exclude: &[PathBuf]) -> Vec<Save> {
             if !e.file_type().is_file() {
                 continue;
             }
-            if let Some(s) = file_unit(p, root) {
+            if let Some(s) = file_unit(p) {
                 if seen.insert(key) {
                     out.push(s);
                 }
@@ -228,7 +226,7 @@ fn dir_size(p: &Path) -> (u64, usize, Option<SystemTime>) {
 }
 
 /// Guardados que son una carpeta completa (PSP SAVEDATA, 3DS, Vita, memcards de PCSX2 en carpeta).
-fn dir_unit(p: &Path, root: &Path) -> Option<Save> {
+fn dir_unit(p: &Path) -> Option<Save> {
     let lp = path_lower(p);
     let name = p.file_name()?.to_string_lossy().to_string();
     let parent = p.parent().and_then(|x| x.file_name()).map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
@@ -236,7 +234,6 @@ fn dir_unit(p: &Path, root: &Path) -> Option<Save> {
         let (size, files, modified) = dir_size(p);
         Some(Save {
             path: p.to_path_buf(),
-            root: root.to_path_buf(),
             is_dir: true,
             kind: Kind::Partida,
             emulator: emulator.to_string(),
@@ -281,7 +278,7 @@ fn is_hex(s: &str) -> bool {
     s.chars().all(|c| c.is_ascii_hexdigit())
 }
 
-fn file_unit(p: &Path, root: &Path) -> Option<Save> {
+fn file_unit(p: &Path) -> Option<Save> {
     let lp = path_lower(p);
     let fname = p.file_name()?.to_string_lossy().to_string();
     let lname = fname.to_lowercase();
@@ -376,7 +373,6 @@ fn file_unit(p: &Path, root: &Path) -> Option<Save> {
     }
     Some(Save {
         path: p.to_path_buf(),
-        root: root.to_path_buf(),
         is_dir: false,
         kind,
         emulator: emu,

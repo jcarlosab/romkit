@@ -4,7 +4,7 @@ Organiza juegos multidisco de PlayStation, SEGA Saturn y Dreamcast y genera list
 
 ## Windows
 
-Descarga **Retro.M3U.Organizer.exe** desde [Releases de ROMKit](https://github.com/jcarlosab/romkit/releases/latest). No necesitas instalar Python.
+Descarga **Retro.M3U.Organizer.exe** desde la [release v0.32](https://github.com/jcarlosab/romkit/releases/tag/v0.32). No necesitas instalar Python.
 
 ## Uso
 

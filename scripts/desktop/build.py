@@ -76,8 +76,15 @@ def main():
         launcher = generated / (name + '-' + options.profile + '.py')
         version_file = generated / (name + '-' + options.profile + '-version.txt')
         version_resource(version_file, title, version)
-        launcher.write_text('import os\nos.environ["ROMKIT_PROFILE"] = ' + repr(options.profile) + '\n'
-            + (ROOT / f'scripts/desktop/{name}.py').read_text(encoding='utf-8'), encoding='utf-8')
+        launcher.write_text(
+            'import os\n'
+            f'os.environ["ROMKIT_PROFILE"] = {options.profile!r}\n'
+            f'from romkit_{name}.app import main\n'
+            '\n'
+            'if __name__ == "__main__":\n'
+            '    raise SystemExit(main())\n',
+            encoding='utf-8',
+        )
         modules = []
         icon_name = options.profile if name == 'studio' and options.profile in ('digimon', 'pokapoka') else name
         env = build_environment()

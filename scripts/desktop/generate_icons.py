@@ -140,7 +140,6 @@ def main():
             source = QIcon(str(path))
             ico(ASSETS / f'{name}.ico',source)
             source.pixmap(16,16).toImage().scaled(256,256,Qt.AspectRatioMode.IgnoreAspectRatio,Qt.TransformationMode.FastTransformation).save(str(ASSETS / f'{name}.png'))
-            ico(ASSETS / f'{name}-favicon.ico',source)
     names = list(icons())
     sheet = QImage(640, ((len(names) + 4) // 5) * 112, QImage.Format.Format_ARGB32)
     sheet.fill(QColor('#f5f7fa'))
