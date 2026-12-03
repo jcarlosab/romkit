@@ -44,6 +44,7 @@ romkit/
   tools/
     scraper/              # herramienta adicional ya presente en el repositorio
     m3u-organizer/        # herramienta adicional ya presente en el repositorio
+  gestor-roms/           # aplicación independiente en Rust para Windows
   docs/
     git-layout.md
     render_preview.py
@@ -81,7 +82,11 @@ para el commit antes de publicar, incluidas imágenes y archivos grandes.
 
 ## Ejecutables: archivos de release
 
-Los binarios se publican como ZIP adjuntos a una release, separados del código:
+Los binarios se adjuntan a una release de GitHub. La versión `v1.2.2` ofrece
+cinco EXE autónomos de Studio y Translator, además de la licencia y los SHA-256.
+Las utilidades Scraper y M3U mantienen su propio historial de releases.
+
+Si publicas una compilación en ZIP, incluye la carpeta entera con sus dependencias:
 
 ```text
 ROMKit-Studio-Base.zip
@@ -105,15 +110,11 @@ ROMKit-Translator.zip
     _internal/...
 ```
 
-Puedes publicar también la compilación completa de Studio como otro ZIP. Copia la
-carpeta completa; el `.exe` solo no contiene todas las dependencias. Studio y Translator
-se publican como `v1.2.2`, separados del historial de las utilidades ya publicadas.
-Los ZIP llevan versión en su nombre.
+Incluye la versión en el nombre del ZIP. Para ejecutar una compilación de este tipo,
+extrae toda la carpeta y conserva `_internal/` junto al `.exe`.
 
-Los EXE autónomos se compilan con `scripts/desktop/build.py --onefile` y se publican
-también como assets individuales de Translator, Base y cada juego. Incluyen las
-dependencias y las extraen temporalmente al arrancar. No deben confundirse con el
-EXE pequeño de una carpeta `_internal`, que necesita esa carpeta completa.
+Compila los EXE autónomos con `scripts/desktop/build.py --onefile`. Incluyen sus
+dependencias y las extraen temporalmente al arrancar.
 
 La licencia MIT de la raíz cubre el código propio de Studio/Translator y sus scripts.
 Las herramientas con licencia propia, dependencias y catálogos conservan sus derechos.

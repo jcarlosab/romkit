@@ -3,15 +3,15 @@
 Monorepo Python con un paquete compartido y dos aplicaciones de escritorio PySide6.
 
 **ROMKit Studio y Translator 1.2.2**: [descargas de Windows](https://github.com/jcarlosab/romkit/releases/tag/v1.2.2).
-Cada ZIP contiene el ejecutable y sus dependencias; extrae la carpeta completa.
-También se ofrecen EXE autónomos de Translator, Base, Digimon y Poka Poka en esa release.
-Estos EXE se abren directamente; el primer arranque puede tardar unos segundos.
+La versión incluye cinco ejecutables autónomos para Windows x64: Translator y las ediciones de Studio Base, Digimon, Poka Poka y Completo.
+Se abren directamente. El primer arranque puede tardar unos segundos.
 Las releases del scraper y del organizador M3U tienen su propio historial.
 
 Otras herramientas del repositorio: [ROMKit Scraper](tools/scraper/README.md)
 para carátulas y [Retro M3U Organizer](tools/m3u-organizer/README.md) para organizar
 discos y listas `.m3u`. Sus ejecutables siguen en la [release v0.32](https://github.com/jcarlosab/romkit/releases/tag/v0.32).
 Retro M3U Organizer conserva su licencia [GPL-3.0](tools/m3u-organizer/LICENSE).
+[Gestor de ROMs](gestor-roms/README.md) es una aplicación para Windows que detecta ROMs duplicadas y gestiona partidas guardadas y trucos.
 
 Los [catálogos actuales de los proyectos](catalogs/README.md) se publican por petición
 del propietario y se abren directamente en Translator. No contienen ROMs ni extracciones.
@@ -34,7 +34,7 @@ Las dependencias y herramientas con licencia propia conservan sus términos;
 la MIT no cambia los derechos sobre juegos ni textos de `catalogs/`.
 
 Los scripts de desarrollo y distribución están en [scripts/desktop](scripts/desktop/README.md).
-No son otra aplicación; `tools/` contiene las utilidades independientes.
+El scraper y el organizador M3U están en `tools/`. Gestor de ROMs tiene su propio proyecto en `gestor-roms/`.
 
 En Translator, **Caracteres especiales…** muestra los caracteres de las traducciones,
 sus apariciones y compatibilidad con el codec. Asigna sustituciones, pulsa
