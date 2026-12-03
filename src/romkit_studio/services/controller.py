@@ -7,7 +7,6 @@ from PySide6.QtCore import QObject, Slot, Qt
 
 from romkit_core.analysis.inventory import inventory
 from romkit_core.analysis.text_scanner import TextScanner
-from romkit_core.adapters.registry import enabled_adapters
 from romkit_core.analysis.images import export_images
 from romkit_core.errors import PlatformError
 from romkit_core.image import ImageService
@@ -15,7 +14,6 @@ from romkit_core.models import AnalysisStatus
 from romkit_core.platforms import PlatformImage
 from romkit_core.platforms.psp import PspBackend
 from romkit_core.project.generator import ProjectGenerator
-from romkit_core.project.rebuild import rebuild_project
 from romkit_core.tasks import report
 from romkit_studio.dialogs.open_image_dialog import OpenImageDialog
 from .task_runner import TaskRunner
@@ -37,7 +35,6 @@ class StudioController(QObject):
         window.extract_requested.connect(self.extract)
         window.analyze_requested.connect(self.analyze)
         window.create_project_requested.connect(self.create_project)
-        window.import_translation_requested.connect(self.import_translation)
         window.create_delta_requested.connect(self.create_delta)
         window.export_images_requested.connect(self.export_images)
         window.import_images_requested.connect(self.import_images)
@@ -172,33 +169,18 @@ class StudioController(QObject):
 
     def _analyze(self, resources, workspace, *, progress):
         scanner, candidates = TextScanner(), []
-        paths = {resource.logical_path for resource in resources}
-        origins, indexed_archives = [], []
-        for adapter in enabled_adapters():
-            for logical in adapter.matches(paths):
-                found, archive_origins = adapter.scan(workspace, logical, progress)
-                candidates.extend(found)
-                origins.extend(archive_origins)
-                indexed_archives.append(logical)
-        archive_files = set(indexed_archives)
         for index, resource in enumerate(resources):
-            if resource.logical_path in archive_files:
-                continue
-            # Once a game has a verified table reader, binary-wide guesses only
-            # add noise from movies, installed data, fonts and duplicate archives.
-            if indexed_archives and Path(resource.logical_path).suffix.lower() not in {".txt", ".csv", ".xml", ".json", ".ini"}:
-                continue
             report(progress, index, len(resources), f"Buscando texto · {resource.logical_path}")
             path = workspace.layout.path("extracted", resource.logical_path)
             def scanning(value):
                 report(progress, index * 100 + (value.completed * 100 // value.total if value.total else 0), len(resources) * 100, resource.logical_path)
             candidates.extend(scanner.scan_file(path, resource, progress=scanning))
         analyzed = [replace(resource, analysis_status=AnalysisStatus.ANALYZED) for resource in resources]
-        workspace.write_metadata("archive_resources.json", {"schema_version": 1, "resources": origins})
         workspace.write_metadata("text_candidates.json", {"candidates": [candidate.to_dict() for candidate in candidates]})
         workspace.write_metadata("resources.json", {"resources": [resource.to_dict() for resource in analyzed]})
-        workspace.write_metadata("text_detection.json", {"mode": "indexed_tables_and_text_files" if indexed_archives else "conservative_strings",
-                                                         "candidates": len(candidates), "indexed_tables": len(origins)})
+        workspace.write_metadata("text_detection.json", {
+            "mode": "conservative_strings", "candidates": len(candidates), "indexed_tables": 0,
+        })
         report(progress, 1, 1, f"{len(candidates)} candidatos encontrados")
         return analyzed, candidates
 
@@ -217,39 +199,6 @@ class StudioController(QObject):
 
     def _generated(self, project):
         self.window.log_panel.add_message(f"Proyecto creado · {project.root} · {len(project.units)} unidades")
-
-    @Slot()
-    def import_translation(self):
-        state = self.window.session.state
-        if self.runner.busy or not state.has_image or state.workspace is None:
-            return
-        workspace = self._workspace()
-        project = self.dialogs.choose_translation(self.window, workspace)
-        if project is None:
-            return
-        destination = self.dialogs.choose_output_iso(self.window, state.image)
-        if destination is None:
-            return
-        from functools import partial
-        operation = partial(rebuild_project, experimental=True) if self.window.experimental_reinsert.isChecked() else rebuild_project
-        self._submit(operation, self._rebuilt, project, workspace, state.image, destination)
-
-    def _rebuilt(self, result):
-        if result.experimental:
-            self.window.log_panel.add_message('ISO creada en modo experimental: comprobar diálogos, saltos de línea y fuentes en emulador.')
-        self.window.log_panel.add_message(f"ISO traducida creada · {result.path}\n"
-                                         f"{result.translated} textos insertados · {result.tables} tablas · "
-                                         f"{result.skipped} textos pendientes conservados")
-        # A modeless result stays visible after the runner resets its status.
-        from PySide6.QtWidgets import QMessageBox
-        dialog = QMessageBox(self.window)
-        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        dialog.setWindowTitle("ISO traducida creada")
-        dialog.setIcon(QMessageBox.Icon.Information)
-        dialog.setText(f"{result.translated} textos insertados en {result.tables} tablas.")
-        dialog.setInformativeText(f"{result.path}\n\nLa imagen original no se ha modificado. Prueba la nueva ISO en PPSSPP.")
-        self._build_dialog = dialog
-        dialog.open()
 
     @Slot()
     def create_delta(self):
@@ -273,7 +222,7 @@ class StudioController(QObject):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.setWindowTitle('Parche BPS creado')
         dialog.setText(f'{result.path}\n{result.size:,} bytes')
-        dialog.setInformativeText('Verificado contra la imagen traducida. Para aplicarlo se necesita exactamente la ROM original usada como base; sus CRC se incluyen en el parche. Si partiste de un parche inglés, esa es la base requerida.')
+        dialog.setInformativeText('Verificado contra la imagen de destino. Para aplicarlo se necesita exactamente la ROM original usada como base; sus CRC se incluyen en el parche. Si partiste de un parche inglés, esa es la base requerida.')
         self._delta_dialog = dialog
         dialog.open()
 

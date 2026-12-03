@@ -8,7 +8,7 @@ class OpenImageDialog:
         return Path(path) if path else None
 
     def choose_delta_target(self, parent, image):
-        path, _ = QFileDialog.getOpenFileName(parent, 'Elegir la ISO traducida para el parche', str(image.path.parent), 'Imagen (*.iso);;Todos los archivos (*)')
+        path, _ = QFileDialog.getOpenFileName(parent, 'Elegir la ISO de destino para el parche', str(image.path.parent), 'Imagen (*.iso);;Todos los archivos (*)')
         return Path(path) if path else None
 
     def choose_delta_output(self, parent, target):
@@ -19,14 +19,9 @@ class OpenImageDialog:
         path = QFileDialog.getExistingDirectory(parent, "Guardar imágenes extraídas", str(workspace.layout.project_root))
         return Path(path) if path else None
 
-    def choose_translation(self, parent, workspace):
-        path = QFileDialog.getExistingDirectory(parent, "Abrir proyecto traducido (carpeta con project.toml)",
-                                                str(workspace.layout.project_root))
-        return Path(path) if path else None
-
     def choose_output_iso(self, parent, image):
-        suggested = image.path.with_name(image.path.stem + "-traducida.iso")
-        path, _ = QFileDialog.getSaveFileName(parent, "Guardar ISO traducida con un nombre nuevo", str(suggested),
+        suggested = image.path.with_name(image.path.stem + "-imagenes.iso")
+        path, _ = QFileDialog.getSaveFileName(parent, "Guardar ISO con imágenes con un nombre nuevo", str(suggested),
                                              "Imagen PSP (*.iso)", options=QFileDialog.Option.DontConfirmOverwrite)
         return Path(path) if path else None
 

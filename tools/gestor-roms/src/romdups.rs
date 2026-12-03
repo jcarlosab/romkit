@@ -746,8 +746,8 @@ mod tests {
 
     #[test]
     fn nombres() {
-        let p = parse_name("Digimon Adventure (Spanish 1.1).cso");
-        assert_eq!((p.key.as_str(), p.version.clone()), ("digimon adventure", vec![1, 1]));
+        let p = parse_name("Synthetic Adventure (Spanish 1.1).cso");
+        assert_eq!((p.key.as_str(), p.version.clone()), ("synthetic adventure", vec![1, 1]));
         let p = parse_name("Rival Schools - United by Fate (Arcade Disc).chd");
         assert_eq!(p.disc, "Arcade");
         let p = parse_name("Shenmue 2 (Disco 1).chd");

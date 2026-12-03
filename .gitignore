@@ -46,10 +46,6 @@ translations/
 exports/
 **/project.toml
 **/text/*.jsonl
-!tests/fixtures/**
-!docs/examples/**
-!catalogs/**/project.toml
-!catalogs/**/text/*.jsonl
 .idea/
 .vscode/
 .DS_Store

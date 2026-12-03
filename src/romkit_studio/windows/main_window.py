@@ -4,13 +4,12 @@ from PySide6.QtWidgets import (QDockWidget, QLabel, QMainWindow, QStackedWidget,
                                QVBoxLayout, QWidget, QTableView, QProgressBar,
                                QHBoxLayout, QPushButton, QLineEdit, QHeaderView,
                                QAbstractItemView, QApplication, QDialog, QDialogButtonBox,
-                               QPlainTextEdit, QGroupBox, QToolButton, QStyle, QSizePolicy, QCheckBox)
+                               QPlainTextEdit, QGroupBox, QToolButton, QStyle, QSizePolicy)
 
 from romkit_studio.models.session import SessionModel, SessionState
 from romkit_studio.models.candidate_table_model import CandidateTableModel, CandidateFilterModel
 from romkit_core.icons import application_icon
 from romkit_core import __version__
-from romkit_core.adapters.registry import enabled_adapters, profile
 from romkit_core.ui_styles import BUTTON_STYLES
 from romkit_studio.services import StudioServices
 from romkit_studio.widgets.log_panel import LogPanel
@@ -22,18 +21,14 @@ class MainWindow(QMainWindow):
     extract_requested = Signal()
     analyze_requested = Signal()
     create_project_requested = Signal()
-    import_translation_requested = Signal()
     export_images_requested = Signal()
     import_images_requested = Signal()
     create_delta_requested = Signal()
 
     def __init__(self, *, session: SessionModel | None = None, services: StudioServices | None = None):
         super().__init__()
-        self.setWindowTitle("ROMKit Studio")
-        if profile() != 'all':
-            self.setWindowTitle('ROMKit Studio · ' + profile().title())
-        self.setWindowTitle(self.windowTitle() + ' · v' + __version__)
-        self.setWindowIcon(application_icon(profile() if profile() in ('digimon', 'pokapoka') else 'studio'))
+        self.setWindowTitle("ROMKit Studio · v" + __version__)
+        self.setWindowIcon(application_icon('studio'))
         self.setFixedSize(1120, 740)
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, False)
         # The stylesheet uses light surfaces. Set matching palette roles before
@@ -73,7 +68,7 @@ class MainWindow(QMainWindow):
         self.analyze_action = QAction("Buscar textos", self)
         self.analyze_action.triggered.connect(self.analyze_requested.emit)
         self.export_images_action = QAction("Buscar y extraer imágenes…", self)
-        self.export_images_action.setToolTip("Abrir BND, ZIP, zlib/gzip y ARCV; convertir texturas PSP GIM y GMIO a PNG, además de imágenes comunes")
+        self.export_images_action.setToolTip("Buscar imágenes en archivos y contenedores BND, ZIP y zlib/gzip. Convierte texturas PSP GIM a PNG.")
         self.export_images_action.triggered.connect(self.export_images_requested.emit)
         self.import_images_action = QAction("Importar imágenes…", self)
         self.import_images_action.setToolTip("Reinsertar PNG editados de una exportación con imagenes.json y crear una ISO nueva")
@@ -81,9 +76,6 @@ class MainWindow(QMainWindow):
         self.create_project_action = QAction("Exportar textos…", self)
         self.create_project_action.setToolTip("Guardar los textos seleccionados como proyecto para ROMKit Translator")
         self.create_project_action.triggered.connect(self.create_project_requested.emit)
-        self.import_translation_action = QAction("Importar traducción…", self)
-        self.import_translation_action.setToolTip("Abrir el proyecto guardado en Translator y generar una ISO nueva")
-        self.import_translation_action.triggered.connect(self.import_translation_requested.emit)
         self.create_delta_action = QAction('Crear parche delta…', self)
         self.create_delta_action.setIcon(application_icon('export-text'))
         self.create_delta_action.triggered.connect(self.create_delta_requested.emit)
@@ -98,7 +90,7 @@ class MainWindow(QMainWindow):
         file_menu.addAction(exit_action)
         tools_menu = self.menuBar().addMenu("Herramientas")
         tools_menu.addActions([self.extract_action, self.analyze_action, self.export_images_action, self.import_images_action,
-                               self.create_project_action, self.import_translation_action, self.create_delta_action])
+                               self.create_project_action, self.create_delta_action])
         self.pages = QStackedWidget()
         self.start_page = StartPage(self.open_action)
         self.pages.addWidget(self.start_page)
@@ -125,10 +117,6 @@ class MainWindow(QMainWindow):
         self.info_button.clicked.connect(self._show_information)
         heading.addWidget(self.info_button)
         layout.addLayout(heading)
-        self.adapter_label = QLabel()
-        self.adapter_label.setTextFormat(Qt.TextFormat.PlainText)
-        self.adapter_label.setWordWrap(True)
-        layout.addWidget(self.adapter_label)
         hint = QLabel("Selecciona filas con clic, Ctrl o Mayús. Espacio marca o desmarca; las casillas indican qué se exportará.")
         hint.setWordWrap(True)
         layout.addWidget(hint)
@@ -233,16 +221,14 @@ class MainWindow(QMainWindow):
         resource_layout.setContentsMargins(10, 10, 10, 10)
         self.workflow_buttons = {}
         for title, actions in (
-            ("1 · Extraer textos", (
+            ("Textos", (
                 (self.open_action, "open-rom"),
                 (self.extract_action, "extract"),
                 (self.analyze_action, "search-text"))),
-            ("2 · Aplicar traducción", (
-                (self.import_translation_action, "import-translation"),)),
             ("Imágenes", (
                 (self.export_images_action, "search-images"),
                 (self.import_images_action, "import-translation"),)),
-            ("3 · Compartir", ((self.create_delta_action, "export-text"),)),
+            ("Parches", ((self.create_delta_action, "export-text"),)),
         ):
             group = QGroupBox(title)
             group_layout = QVBoxLayout(group)
@@ -257,13 +243,6 @@ class MainWindow(QMainWindow):
                 button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
                 group_layout.addWidget(button)
                 self.workflow_buttons[action] = button
-            if title.startswith("2"):
-                self.experimental_reinsert = QCheckBox("Pruebas: textos más largos")
-                self.experimental_reinsert.setToolTip("Poka Poka FMG: recolocar cadenas largas y actualizar punteros, dentro del espacio original del recurso y su relleno cero. Digimon BTX: redistribuir cadenas y ampliar tutoriales compatibles. No amplía la ISO ni añade glifos. Probar en emulador.")
-                group_layout.addWidget(self.experimental_reinsert)
-                description = QLabel("Proyecto de Translator → ISO nueva")
-                description.setWordWrap(True)
-                group_layout.addWidget(description)
             resource_layout.addWidget(group)
         for widget, name in (
             (self.close_image_action, "close"), (self.create_project_action, "export-text"),
@@ -333,12 +312,6 @@ class MainWindow(QMainWindow):
         self.analyze_action.setEnabled(bool(state.resources) and not state.busy)
         self.export_images_action.setEnabled(bool(state.resources) and state.workspace is not None and not state.busy)
         self.import_images_action.setEnabled(state.has_image and state.workspace is not None and not state.busy)
-        self.import_translation_action.setEnabled(state.has_image and state.workspace is not None and not state.busy and bool(enabled_adapters()))
-        paths = {r.logical_path for r in state.resources}
-        can_repack = any(a.id in ('digimon', 'pokapoka') and a.matches(paths) for a in enabled_adapters())
-        self.experimental_reinsert.setEnabled(not state.busy and can_repack)
-        if not can_repack:
-            self.experimental_reinsert.setChecked(False)
         self.create_delta_action.setEnabled(state.has_image and not state.busy)
         if state.resources != self._displayed_resources:
             self._displayed_resources = state.resources
@@ -352,10 +325,6 @@ class MainWindow(QMainWindow):
         else:
             image = state.image
             self.image_name.setText(image.path.name)
-            paths = {r.logical_path for r in state.resources}
-            detected = [a.title for a in enabled_adapters() if a.matches(paths)]
-            self.adapter_label.setText('Adaptador: ' + (' · '.join(detected) + ' · Extraer / importar textos'
-                if detected else 'Base genérica · Extrae archivos para detectar el juego'))
             platform = image.selected_platform or image.detected_platform or "Sin seleccionar"
             self.image_details.setText(f"{image.size_bytes:,} bytes · Plataforma: {platform}\n{image.path}\nSHA-256: {image.sha256}")
             self.pages.setCurrentWidget(self.image_page)

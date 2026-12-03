@@ -12,7 +12,6 @@ import zlib
 from romkit_core.tasks import report
 from romkit_core.analysis.containers import Traversal, walk_payloads
 from romkit_core.analysis.gim import MAGIC as GIM_MAGIC, gim_end, decode_gim
-from romkit_core.adapters.registry import enabled_adapters
 
 PNG = b"\x89PNG\r\n\x1a\n"
 MAX_IMAGE_BYTES = 64 * 1024 * 1024
@@ -87,30 +86,9 @@ def export_images(resources, workspace, destination, *, progress=None):
     output = destination / ("ROMKit-imagenes-" + uuid4().hex[:8])
     manifest, cached, files = [], {}, {}
     traversal = Traversal()
-    enabled = {a.id for a in enabled_adapters()}
-    paths = {resource.logical_path for resource in resources}
-    bundles = {path for path in paths if "pokapoka" in enabled and path.endswith(".BND")
-               and path[:-4] + ".FAT" in paths and path[:-4] + ".BHD" in paths}
-    bundle_indexes = {path[:-4] + suffix for path in bundles for suffix in (".FAT", ".BHD")}
-    arcv_indexes = {path for path in paths if "digimon" in enabled and path.endswith("/ARCVINFO.BIN")}
-    arcv_volumes = {path for path in paths if any(path.rsplit("/", 1)[0] == index.rsplit("/", 1)[0]
-        and path.rsplit("/", 1)[-1].startswith("ARCV") and path.endswith(".BIN") for index in arcv_indexes)}
     with tempfile.TemporaryDirectory(prefix=".romkit-images-", dir=destination) as temporary:
         staging = Path(temporary)
-        def process(data, logical, index, base=None, structure=None, source_kind=None, source_offset=0, origin=None):
-            if base is not None and structure is not None:
-                from romkit_core.adapters.digimon.images import decode_gmio
-                offset = 0
-                while (offset := data.find(b"GMIO", offset, structure)) >= 0:
-                    report(progress, index, len(resources), f"Extrayendo textura · {logical}")
-                    try:
-                        image = decode_gmio(data, offset, base, structure)
-                        if image is not None:
-                            process(image.png, logical + f"!gmio/{offset:x}", index,
-                                    source_kind="gmio", source_offset=offset, origin=origin)
-                    except ValueError as exc:
-                        traversal.warn(logical + f"@{offset:x}", exc)
-                    offset += 4
+        def process(data, logical, index, origin):
             def visiting(name):
                 report(progress, index, len(resources), f"Abriendo contenedor · {name}")
             for name, payload in walk_payloads(data, logical, traversal, progress=visiting):
@@ -142,43 +120,13 @@ def export_images(resources, workspace, destination, *, progress=None):
                             cached[key].append({"file": files[digest], "sha256": digest,
                                                 "width": width, "height": height})
                     for surface, image in enumerate(cached[key]):
-                        manifest.append({"source": name, "offset": source_offset if source_kind else start,
-                                         "length_bytes": None if source_kind else end - start,
-                                         "source_format": source_kind or kind, "surface": surface,
+                        manifest.append({"source": name, "offset": start, "length_bytes": end - start,
+                                         "source_format": kind, "surface": surface,
                                          "origin": origin, **image})
         for index, resource in enumerate(resources):
-            if resource.logical_path in arcv_indexes:
-                from romkit_core.adapters.digimon.archive import iter_arcv
-                traversal.containers += 1
-                source = workspace.layout.path("extracted", resource.logical_path)
-                try:
-                    for name, raw, base, structure, location in iter_arcv(source, with_locations=True):
-                        traversal.charge(len(raw))
-                        process(raw, resource.logical_path + "!arcv/" + name, index, base, structure,
-                                origin={"adapter":"digimon", "archive":resource.logical_path, "member":name,
-                                        "location":location, "base":base, "structure":structure,
-                                        "sha256":hashlib.sha256(raw).hexdigest()})
-                except (ValueError, OSError) as exc:
-                    traversal.warn(resource.logical_path, exc)
-                continue
-            if resource.logical_path in arcv_volumes:
-                continue
-            if resource.logical_path in bundle_indexes:
-                continue
             report(progress, index, len(resources), f"Buscando imágenes · {resource.logical_path}")
             source = workspace.layout.path("extracted", resource.logical_path)
             if source.is_symlink() or not source.stat().st_size:
-                continue
-            if resource.logical_path in bundles:
-                from romkit_core.adapters.pokapoka.reader import iter_archive_members
-                traversal.containers += 1
-                parent = resource.logical_path.rsplit("/", 1)[0]
-                try:
-                    for slot, name, raw, origin in iter_archive_members(source.parent, parent, stem=source.stem, on_error=traversal.warn):
-                        traversal.charge(len(raw))
-                        process(raw, origin["logical_path"], index, origin={"adapter":"pokapoka", **origin})
-                except ValueError as exc:
-                    traversal.warn(resource.logical_path, exc)
                 continue
             with source.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
                 process(data, resource.logical_path, index, origin={"adapter":"file", "logical_path":resource.logical_path,

@@ -427,7 +427,7 @@ mod tests {
             "Mario Kart 64 (Amped Up v3.10)",
             "Super Metroid (X-Fusion v1.3)",
             "The Ninjawarriors Again (Hack)",
-            "Digimon World 2003 (Flawes Mod v2.0)",
+            "Synthetic Adventure 2003 (Sample Mod v2.0)",
             "Super Mario World (Bowsers Return Redux v1.1)",
             "Super Mario World (30th Anniversary Edition v103125)",
         ] {
@@ -435,7 +435,7 @@ mod tests {
         }
         for o in [
             "Tekken 3 (Spanish)",
-            "Digimon Adventure (Spanish 1.1)",
+            "Synthetic Adventure (Spanish 1.1)",
             "Suikoden III [es_ia v1.0.5]",
             "Patapon 3 (v1.01)",
             "Growlanser Wayfarer of Time (Undub v1.2)[HQOPED]",
