@@ -24,3 +24,12 @@ uv run romkit-translator
 - [Retro M3U Organizer](tools/m3u-organizer/README.md) para organizar juegos multidisco.
 
 Studio, Translator y su núcleo se distribuyen bajo la [licencia MIT](LICENSE). Las utilidades conservan sus propios términos.
+
+## Migración a Rust
+
+La edición Base sigue siendo la referencia funcional. Consulta el [plan y matriz de paridad](docs/rust-migration.md) y el [seguimiento en Notion](https://app.notion.com/p/42efeb7738a88117986afa16f7fe49ea?pvs=204). El workspace experimental vive en `rust/` y no reemplaza Studio, Translator ni las utilidades existentes.
+
+```sh
+cargo test --manifest-path rust/Cargo.toml --workspace --locked
+printf '%s\n' 'Please wait here until the guard returns with your map.' 'Save' | cargo run --manifest-path rust/Cargo.toml --locked -p romkit-language
+```

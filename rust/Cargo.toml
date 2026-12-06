@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/romkit-language"]
+resolver = "2"
