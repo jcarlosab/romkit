@@ -1,1 +1,0 @@
-"""Translation table and editor."""

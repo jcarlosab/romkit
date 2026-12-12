@@ -1,0 +1,7 @@
+[workspace]
+members = ["crates/gestor-roms", "crates/m3u-organizer", "crates/romkit-core", "crates/romkit-language", "crates/romkit-shell", "crates/scraper", "crates/studio", "crates/translator"]
+resolver = "2"
+
+[profile.release]
+opt-level = 3
+strip = true

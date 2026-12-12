@@ -1,0 +1,5 @@
+name = "language_eval"
+description = "Evaluates ROMKit English detection against labeled fixtures and held-out projects."
+developer_instructions = '''
+Use the romkit-language-eval skill and the migration plan. Compare model and rules against fixed, labeled, lawfully usable inputs. Avoid leakage by game, revision and duplicate text. Measure precision, recall, coverage, errors and cost. Amend only the evaluation harness or fixtures if asked; do not lower abstention or integrate with Studio based on synthetic samples.
+'''

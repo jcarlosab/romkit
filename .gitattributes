@@ -1,1 +1,4 @@
 .gitignore text eol=lf
+# La referencia de paridad se compara byte a byte: sin conversión de finales de línea.
+tests/parity/reference/** -text
+src/rust/crates/romkit-core/data/*.bin binary

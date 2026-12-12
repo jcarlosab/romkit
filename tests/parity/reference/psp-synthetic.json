@@ -1,0 +1,337 @@
+{
+  "schema": 1,
+  "fixture": {
+    "file": "psp-synthetic.iso",
+    "size": 67584,
+    "sha256": "59d872a2beacb78aca6e62d66bf084e8d26e07c638dd0c9dd32770e388387586"
+  },
+  "open": {
+    "sha256": "59d872a2beacb78aca6e62d66bf084e8d26e07c638dd0c9dd32770e388387586",
+    "size": 67584,
+    "detected_platform": "psp",
+    "selected_platform": "psp"
+  },
+  "extract": {
+    "resources": [
+      {
+        "resource_id": "resource.14516f9cac846ac5d61fe9da",
+        "logical_path": "PSP_GAME/PARAM.SFO",
+        "size_bytes": 11,
+        "sha256": "d886a4cbf08ffefcbeb55a20b05095fbc26bdee1e3309f948b9e4f25430bff03",
+        "detected_type": "sfo",
+        "analysis_status": "unknown",
+        "type_status": "candidate",
+        "extension": ".sfo"
+      },
+      {
+        "resource_id": "resource.59672ae30f66b813a3b815b7",
+        "logical_path": "PSP_GAME/SYSDIR/EBOOT.BIN",
+        "size_bytes": 11,
+        "sha256": "26587dd4da66ca8d8a22b44abbea037a5e0a191ff97ff2a53adea144cbb51fcc",
+        "detected_type": "elf",
+        "analysis_status": "unknown",
+        "type_status": "known",
+        "extension": ".bin"
+      },
+      {
+        "resource_id": "resource.9499d3d457e2d2a42de16b16",
+        "logical_path": "PSP_GAME/USRDIR/TEXT.BIN",
+        "size_bytes": 33,
+        "sha256": "d986fd08f553b8d7bf3d3569351beca023e2f2b62059020ee054baad171c8ee5",
+        "detected_type": "bin",
+        "analysis_status": "unknown",
+        "type_status": "candidate",
+        "extension": ".bin"
+      },
+      {
+        "resource_id": "resource.e8a45f4f65e53076a988a098",
+        "logical_path": "PSP_GAME/USRDIR/UNKNOWN.XYZ",
+        "size_bytes": 4,
+        "sha256": "0c252d844a815f83c51e1c7deee73e3a71120487d7f6df6364645b711a8a33a7",
+        "detected_type": "unknown",
+        "analysis_status": "unknown",
+        "type_status": "unknown",
+        "extension": ".xyz"
+      },
+      {
+        "resource_id": "resource.8a58bbcdf224fd29a942879e",
+        "logical_path": "README.TXT",
+        "size_bytes": 20,
+        "sha256": "cfd3a0504902f1306e407c21dae9099b3de6bbf7629c4ea29432dfff7087784a",
+        "detected_type": "txt",
+        "analysis_status": "unknown",
+        "type_status": "candidate",
+        "extension": ".txt"
+      }
+    ]
+  },
+  "analyze": {
+    "resources": [
+      {
+        "resource_id": "resource.14516f9cac846ac5d61fe9da",
+        "logical_path": "PSP_GAME/PARAM.SFO",
+        "size_bytes": 11,
+        "sha256": "d886a4cbf08ffefcbeb55a20b05095fbc26bdee1e3309f948b9e4f25430bff03",
+        "detected_type": "sfo",
+        "analysis_status": "analyzed",
+        "type_status": "candidate",
+        "extension": ".sfo"
+      },
+      {
+        "resource_id": "resource.59672ae30f66b813a3b815b7",
+        "logical_path": "PSP_GAME/SYSDIR/EBOOT.BIN",
+        "size_bytes": 11,
+        "sha256": "26587dd4da66ca8d8a22b44abbea037a5e0a191ff97ff2a53adea144cbb51fcc",
+        "detected_type": "elf",
+        "analysis_status": "analyzed",
+        "type_status": "known",
+        "extension": ".bin"
+      },
+      {
+        "resource_id": "resource.9499d3d457e2d2a42de16b16",
+        "logical_path": "PSP_GAME/USRDIR/TEXT.BIN",
+        "size_bytes": 33,
+        "sha256": "d986fd08f553b8d7bf3d3569351beca023e2f2b62059020ee054baad171c8ee5",
+        "detected_type": "bin",
+        "analysis_status": "analyzed",
+        "type_status": "candidate",
+        "extension": ".bin"
+      },
+      {
+        "resource_id": "resource.e8a45f4f65e53076a988a098",
+        "logical_path": "PSP_GAME/USRDIR/UNKNOWN.XYZ",
+        "size_bytes": 4,
+        "sha256": "0c252d844a815f83c51e1c7deee73e3a71120487d7f6df6364645b711a8a33a7",
+        "detected_type": "unknown",
+        "analysis_status": "analyzed",
+        "type_status": "unknown",
+        "extension": ".xyz"
+      },
+      {
+        "resource_id": "resource.8a58bbcdf224fd29a942879e",
+        "logical_path": "README.TXT",
+        "size_bytes": 20,
+        "sha256": "cfd3a0504902f1306e407c21dae9099b3de6bbf7629c4ea29432dfff7087784a",
+        "detected_type": "txt",
+        "analysis_status": "analyzed",
+        "type_status": "candidate",
+        "extension": ".txt"
+      }
+    ],
+    "candidates": [
+      {
+        "resource_id": "resource.9499d3d457e2d2a42de16b16",
+        "logical_path": "PSP_GAME/USRDIR/TEXT.BIN",
+        "offset": 2,
+        "encoding": "ascii",
+        "length_bytes": 16,
+        "text": "Hello traveller!",
+        "terminator": "00",
+        "confidence": 0.9500000000000001,
+        "evidence": [
+          "Escritura coherente",
+          "Terminador observado",
+          "Imprimibles: 100%"
+        ],
+        "transforms": {
+          "schema_version": 1,
+          "steps": []
+        }
+      },
+      {
+        "resource_id": "resource.9499d3d457e2d2a42de16b16",
+        "logical_path": "PSP_GAME/USRDIR/TEXT.BIN",
+        "offset": 19,
+        "encoding": "ascii",
+        "length_bytes": 13,
+        "text": "Good morning!",
+        "terminator": "00",
+        "confidence": 0.9500000000000001,
+        "evidence": [
+          "Escritura coherente",
+          "Terminador observado",
+          "Imprimibles: 100%"
+        ],
+        "transforms": {
+          "schema_version": 1,
+          "steps": []
+        }
+      },
+      {
+        "resource_id": "resource.8a58bbcdf224fd29a942879e",
+        "logical_path": "README.TXT",
+        "offset": 0,
+        "encoding": "ascii",
+        "length_bytes": 19,
+        "text": "Generic ISO fixture",
+        "terminator": "00",
+        "confidence": 0.9500000000000001,
+        "evidence": [
+          "Escritura coherente",
+          "Terminador observado",
+          "Imprimibles: 100%"
+        ],
+        "transforms": {
+          "schema_version": 1,
+          "steps": []
+        }
+      }
+    ],
+    "detection": {
+      "mode": "conservative_strings",
+      "candidates": 3,
+      "indexed_tables": 0
+    }
+  },
+  "export": {
+    "selected": [
+      {
+        "resource_id": "resource.9499d3d457e2d2a42de16b16",
+        "logical_path": "PSP_GAME/USRDIR/TEXT.BIN",
+        "offset": 2,
+        "encoding": "ascii",
+        "length_bytes": 16,
+        "text": "Hello traveller!",
+        "terminator": "00",
+        "confidence": 0.9500000000000001,
+        "evidence": [
+          "Escritura coherente",
+          "Terminador observado",
+          "Imprimibles: 100%"
+        ],
+        "transforms": {
+          "schema_version": 1,
+          "steps": []
+        }
+      },
+      {
+        "resource_id": "resource.9499d3d457e2d2a42de16b16",
+        "logical_path": "PSP_GAME/USRDIR/TEXT.BIN",
+        "offset": 19,
+        "encoding": "ascii",
+        "length_bytes": 13,
+        "text": "Good morning!",
+        "terminator": "00",
+        "confidence": 0.9500000000000001,
+        "evidence": [
+          "Escritura coherente",
+          "Terminador observado",
+          "Imprimibles: 100%"
+        ],
+        "transforms": {
+          "schema_version": 1,
+          "steps": []
+        }
+      },
+      {
+        "resource_id": "resource.8a58bbcdf224fd29a942879e",
+        "logical_path": "README.TXT",
+        "offset": 0,
+        "encoding": "ascii",
+        "length_bytes": 19,
+        "text": "Generic ISO fixture",
+        "terminator": "00",
+        "confidence": 0.9500000000000001,
+        "evidence": [
+          "Escritura coherente",
+          "Terminador observado",
+          "Imprimibles: 100%"
+        ],
+        "transforms": {
+          "schema_version": 1,
+          "steps": []
+        }
+      }
+    ],
+    "units": [
+      {
+        "id": "text.5d36d5af097e792053f341034dab596e",
+        "source": "Hello traveller!",
+        "target": "",
+        "status": "untranslated",
+        "context": "",
+        "encoding": "ascii",
+        "constraints": {
+          "max_bytes": 16
+        },
+        "tokens": [],
+        "notes": ""
+      },
+      {
+        "id": "text.1ce17819ecf2f77088e4d19aa3ec8183",
+        "source": "Good morning!",
+        "target": "",
+        "status": "untranslated",
+        "context": "",
+        "encoding": "ascii",
+        "constraints": {
+          "max_bytes": 13
+        },
+        "tokens": [],
+        "notes": ""
+      },
+      {
+        "id": "text.b2df176651e30c7a6096ecebea63f633",
+        "source": "Generic ISO fixture",
+        "target": "",
+        "status": "untranslated",
+        "context": "",
+        "encoding": "ascii",
+        "constraints": {
+          "max_bytes": 19
+        },
+        "tokens": [],
+        "notes": ""
+      }
+    ],
+    "files": {
+      "project.toml": "1d18ef91594d45a51cfa7b2688ef5b026e4ab2fc72a74cbdc1f3c8f0f267fe08",
+      "text/main.jsonl": "2081cbbaf8ffd946d1b27333221d9504ad1fb17d361fd394760423a65e10a17e"
+    },
+    "tree": [
+      "project.toml",
+      "text/",
+      "text/main.jsonl"
+    ]
+  },
+  "workspace": {
+    "metadata": [
+      "resources.json",
+      "source.json",
+      "text_candidates.json",
+      "text_detection.json"
+    ]
+  },
+  "translator": {
+    "edited_id": "text.5d36d5af097e792053f341034dab596e",
+    "unit": {
+      "id": "text.5d36d5af097e792053f341034dab596e",
+      "source": "Hello traveller!",
+      "target": "Hola",
+      "status": "translated",
+      "context": "",
+      "encoding": "ascii",
+      "constraints": {
+        "max_bytes": 16
+      },
+      "tokens": [],
+      "notes": "Revisar contexto"
+    },
+    "order": [
+      "text.5d36d5af097e792053f341034dab596e",
+      "text.1ce17819ecf2f77088e4d19aa3ec8183",
+      "text.b2df176651e30c7a6096ecebea63f633"
+    ],
+    "files": {
+      "text/main.jsonl": "f2a182f5ce29370ff9a5f59592e5756cfb244b047a8a8986372a0ce21083611c"
+    }
+  },
+  "source_unchanged": true,
+  "contracts": {
+    "unknown_jsonl_field": {
+      "loads": false,
+      "error": "SerializationError",
+      "file_unchanged": true
+    }
+  }
+}

@@ -1,0 +1,9 @@
+[package]
+name = "romkit-language"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+[dependencies]
+lingua = { version = "=1.8.0", default-features = false, features = ["english", "spanish", "french", "italian", "german", "portuguese", "dutch", "japanese", "russian", "chinese", "korean"] }

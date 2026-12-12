@@ -1,0 +1,5 @@
+schema_version = 1
+platform = "psp"
+source_sha256 = "59d872a2beacb78aca6e62d66bf084e8d26e07c638dd0c9dd32770e388387586"
+source_language = "en"
+target_language = "es-ES"

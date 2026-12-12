@@ -1,0 +1,944 @@
+{
+ "cases": [
+  {
+   "name": "igual",
+   "seed": 1,
+   "source": 4096,
+   "target": 4096,
+   "edits": [],
+   "patch_sha256": "dbed7d7596ce68d3e512cc83ec2551ccfe183ea540e53330340b00263f28350d",
+   "size": 23,
+   "source_sha256": "f59ae906bbe2eca82befef7d3ed55e335fd5bd466d09f1e0061e96b2e3454fab",
+   "target_sha256": "f59ae906bbe2eca82befef7d3ed55e335fd5bd466d09f1e0061e96b2e3454fab",
+   "tampered": {
+    "truncado": "Parche BPS truncado",
+    "crc-parche": "CRC del parche BPS incorrecto",
+    "crc-final": "CRC o tamaño de los archivos BPS incorrecto",
+    "magia": "El parche BPS no corresponde a los archivos",
+    "accion-copia": null
+   }
+  },
+  {
+   "name": "un-byte",
+   "seed": 2,
+   "source": 4096,
+   "target": 4096,
+   "edits": [
+    [
+     100,
+     1,
+     9
+    ]
+   ],
+   "patch_sha256": "fdb8f414d0746a59698736bd6272f4c930778c35356a1977752bf6e966f06f8c",
+   "size": 27,
+   "source_sha256": "ac34777eddd6543c7904328862bad989c35362e3995bcdcb9dc7e2b254c05028",
+   "target_sha256": "9cca73ae3289ad340a2fe6743b9961ea9232978cc35a8c3323e6a87f272e396f",
+   "tampered": {
+    "truncado": "Parche BPS truncado",
+    "crc-parche": "CRC del parche BPS incorrecto",
+    "crc-final": "CRC o tamaño de los archivos BPS incorrecto",
+    "magia": "El parche BPS no corresponde a los archivos",
+    "accion-copia": "Acción BPS no válida para la verificación lineal"
+   }
+  },
+  {
+   "name": "bloques",
+   "seed": 3,
+   "source": 200000,
+   "target": 200000,
+   "edits": [
+    [
+     0,
+     3,
+     5
+    ],
+    [
+     65530,
+     12,
+     6
+    ],
+    [
+     131072,
+     1,
+     7
+    ],
+    [
+     199990,
+     10,
+     8
+    ]
+   ],
+   "patch_sha256": "544b472320abdbe3c023b8b9aa6ca850612de1f6153433f31b49b5800be4490a",
+   "size": 63,
+   "source_sha256": "3a7761f3964967d809d2d33656132f8d82a4d3de1f798291f0d86da10f1340df",
+   "target_sha256": "5d4b2517e2ec69b00d8bafe80e8a178439902b6b3446c587a77da866d113ead0",
+   "tampered": {
+    "truncado": "Parche BPS truncado",
+    "crc-parche": "CRC del parche BPS incorrecto",
+    "crc-final": "CRC o tamaño de los archivos BPS incorrecto",
+    "magia": "El parche BPS no corresponde a los archivos",
+    "accion-copia": "El parche BPS no reconstruye exactamente la imagen traducida"
+   }
+  },
+  {
+   "name": "mas-largo",
+   "seed": 4,
+   "source": 70000,
+   "target": 140001,
+   "edits": [
+    [
+     69999,
+     2,
+     3
+    ]
+   ],
+   "patch_sha256": "a2b0ef80bd71304dae9489edeb86e85b22ac5a505781e9e2372144c1e765ada1",
+   "size": 70034,
+   "source_sha256": "6250ac2a877b67e0a16f84c30c674106b237aa026910ba695977f24ebae8d056",
+   "target_sha256": "5ab7daa3e51b8d3f237cfd0d089a386ed518fc77ad8d079d86962dd615f9ae82",
+   "tampered": {
+    "truncado": "Parche BPS truncado",
+    "crc-parche": "CRC del parche BPS incorrecto",
+    "crc-final": "CRC o tamaño de los archivos BPS incorrecto",
+    "magia": "El parche BPS no corresponde a los archivos",
+    "accion-copia": null
+   }
+  },
+  {
+   "name": "mas-corto",
+   "seed": 5,
+   "source": 140000,
+   "target": 65536,
+   "edits": [
+    [
+     65535,
+     1,
+     4
+    ]
+   ],
+   "patch_sha256": "fefb6ba25914b2f250db5d99e5da5f34fe6efc2fa77620af4216b2a3dd8521b4",
+   "size": 28,
+   "source_sha256": "e5e4aea3fe11c435dfcdf79ec1dcfff35415db75f3d100ebd1e762b96b4a0d0f",
+   "target_sha256": "966b02f7d8c0bf270e7ae4ec43adeb1436d499a8b5e18821d6e72e14ab734f21",
+   "tampered": {
+    "truncado": "Parche BPS truncado",
+    "crc-parche": "CRC del parche BPS incorrecto",
+    "crc-final": "CRC o tamaño de los archivos BPS incorrecto",
+    "magia": "El parche BPS no corresponde a los archivos",
+    "accion-copia": null
+   }
+  },
+  {
+   "name": "alterno",
+   "seed": 6,
+   "source": 300,
+   "target": 300,
+   "edits": [
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     2
+    ],
+    [
+     4,
+     1,
+     4
+    ],
+    [
+     6,
+     1,
+     6
+    ],
+    [
+     8,
+     1,
+     8
+    ],
+    [
+     10,
+     1,
+     10
+    ],
+    [
+     12,
+     1,
+     12
+    ],
+    [
+     14,
+     1,
+     14
+    ],
+    [
+     16,
+     1,
+     16
+    ],
+    [
+     18,
+     1,
+     18
+    ],
+    [
+     20,
+     1,
+     20
+    ],
+    [
+     22,
+     1,
+     22
+    ],
+    [
+     24,
+     1,
+     24
+    ],
+    [
+     26,
+     1,
+     26
+    ],
+    [
+     28,
+     1,
+     28
+    ],
+    [
+     30,
+     1,
+     30
+    ],
+    [
+     32,
+     1,
+     32
+    ],
+    [
+     34,
+     1,
+     34
+    ],
+    [
+     36,
+     1,
+     36
+    ],
+    [
+     38,
+     1,
+     38
+    ],
+    [
+     40,
+     1,
+     40
+    ],
+    [
+     42,
+     1,
+     42
+    ],
+    [
+     44,
+     1,
+     44
+    ],
+    [
+     46,
+     1,
+     46
+    ],
+    [
+     48,
+     1,
+     48
+    ],
+    [
+     50,
+     1,
+     50
+    ],
+    [
+     52,
+     1,
+     52
+    ],
+    [
+     54,
+     1,
+     54
+    ],
+    [
+     56,
+     1,
+     56
+    ],
+    [
+     58,
+     1,
+     58
+    ],
+    [
+     60,
+     1,
+     60
+    ],
+    [
+     62,
+     1,
+     62
+    ],
+    [
+     64,
+     1,
+     64
+    ],
+    [
+     66,
+     1,
+     66
+    ],
+    [
+     68,
+     1,
+     68
+    ],
+    [
+     70,
+     1,
+     70
+    ],
+    [
+     72,
+     1,
+     72
+    ],
+    [
+     74,
+     1,
+     74
+    ],
+    [
+     76,
+     1,
+     76
+    ],
+    [
+     78,
+     1,
+     78
+    ],
+    [
+     80,
+     1,
+     80
+    ],
+    [
+     82,
+     1,
+     82
+    ],
+    [
+     84,
+     1,
+     84
+    ],
+    [
+     86,
+     1,
+     86
+    ],
+    [
+     88,
+     1,
+     88
+    ],
+    [
+     90,
+     1,
+     90
+    ],
+    [
+     92,
+     1,
+     92
+    ],
+    [
+     94,
+     1,
+     94
+    ],
+    [
+     96,
+     1,
+     96
+    ],
+    [
+     98,
+     1,
+     98
+    ],
+    [
+     100,
+     1,
+     100
+    ],
+    [
+     102,
+     1,
+     102
+    ],
+    [
+     104,
+     1,
+     104
+    ],
+    [
+     106,
+     1,
+     106
+    ],
+    [
+     108,
+     1,
+     108
+    ],
+    [
+     110,
+     1,
+     110
+    ],
+    [
+     112,
+     1,
+     112
+    ],
+    [
+     114,
+     1,
+     114
+    ],
+    [
+     116,
+     1,
+     116
+    ],
+    [
+     118,
+     1,
+     118
+    ],
+    [
+     120,
+     1,
+     120
+    ],
+    [
+     122,
+     1,
+     122
+    ],
+    [
+     124,
+     1,
+     124
+    ],
+    [
+     126,
+     1,
+     126
+    ],
+    [
+     128,
+     1,
+     128
+    ],
+    [
+     130,
+     1,
+     130
+    ],
+    [
+     132,
+     1,
+     132
+    ],
+    [
+     134,
+     1,
+     134
+    ],
+    [
+     136,
+     1,
+     136
+    ],
+    [
+     138,
+     1,
+     138
+    ],
+    [
+     140,
+     1,
+     140
+    ],
+    [
+     142,
+     1,
+     142
+    ],
+    [
+     144,
+     1,
+     144
+    ],
+    [
+     146,
+     1,
+     146
+    ],
+    [
+     148,
+     1,
+     148
+    ],
+    [
+     150,
+     1,
+     150
+    ],
+    [
+     152,
+     1,
+     152
+    ],
+    [
+     154,
+     1,
+     154
+    ],
+    [
+     156,
+     1,
+     156
+    ],
+    [
+     158,
+     1,
+     158
+    ],
+    [
+     160,
+     1,
+     160
+    ],
+    [
+     162,
+     1,
+     162
+    ],
+    [
+     164,
+     1,
+     164
+    ],
+    [
+     166,
+     1,
+     166
+    ],
+    [
+     168,
+     1,
+     168
+    ],
+    [
+     170,
+     1,
+     170
+    ],
+    [
+     172,
+     1,
+     172
+    ],
+    [
+     174,
+     1,
+     174
+    ],
+    [
+     176,
+     1,
+     176
+    ],
+    [
+     178,
+     1,
+     178
+    ],
+    [
+     180,
+     1,
+     180
+    ],
+    [
+     182,
+     1,
+     182
+    ],
+    [
+     184,
+     1,
+     184
+    ],
+    [
+     186,
+     1,
+     186
+    ],
+    [
+     188,
+     1,
+     188
+    ],
+    [
+     190,
+     1,
+     190
+    ],
+    [
+     192,
+     1,
+     192
+    ],
+    [
+     194,
+     1,
+     194
+    ],
+    [
+     196,
+     1,
+     196
+    ],
+    [
+     198,
+     1,
+     198
+    ],
+    [
+     200,
+     1,
+     200
+    ],
+    [
+     202,
+     1,
+     202
+    ],
+    [
+     204,
+     1,
+     204
+    ],
+    [
+     206,
+     1,
+     206
+    ],
+    [
+     208,
+     1,
+     208
+    ],
+    [
+     210,
+     1,
+     210
+    ],
+    [
+     212,
+     1,
+     212
+    ],
+    [
+     214,
+     1,
+     214
+    ],
+    [
+     216,
+     1,
+     216
+    ],
+    [
+     218,
+     1,
+     218
+    ],
+    [
+     220,
+     1,
+     220
+    ],
+    [
+     222,
+     1,
+     222
+    ],
+    [
+     224,
+     1,
+     224
+    ],
+    [
+     226,
+     1,
+     226
+    ],
+    [
+     228,
+     1,
+     228
+    ],
+    [
+     230,
+     1,
+     230
+    ],
+    [
+     232,
+     1,
+     232
+    ],
+    [
+     234,
+     1,
+     234
+    ],
+    [
+     236,
+     1,
+     236
+    ],
+    [
+     238,
+     1,
+     238
+    ],
+    [
+     240,
+     1,
+     240
+    ],
+    [
+     242,
+     1,
+     242
+    ],
+    [
+     244,
+     1,
+     244
+    ],
+    [
+     246,
+     1,
+     246
+    ],
+    [
+     248,
+     1,
+     248
+    ],
+    [
+     250,
+     1,
+     250
+    ],
+    [
+     252,
+     1,
+     252
+    ],
+    [
+     254,
+     1,
+     254
+    ],
+    [
+     256,
+     1,
+     256
+    ],
+    [
+     258,
+     1,
+     258
+    ],
+    [
+     260,
+     1,
+     260
+    ],
+    [
+     262,
+     1,
+     262
+    ],
+    [
+     264,
+     1,
+     264
+    ],
+    [
+     266,
+     1,
+     266
+    ],
+    [
+     268,
+     1,
+     268
+    ],
+    [
+     270,
+     1,
+     270
+    ],
+    [
+     272,
+     1,
+     272
+    ],
+    [
+     274,
+     1,
+     274
+    ],
+    [
+     276,
+     1,
+     276
+    ],
+    [
+     278,
+     1,
+     278
+    ],
+    [
+     280,
+     1,
+     280
+    ],
+    [
+     282,
+     1,
+     282
+    ],
+    [
+     284,
+     1,
+     284
+    ],
+    [
+     286,
+     1,
+     286
+    ],
+    [
+     288,
+     1,
+     288
+    ],
+    [
+     290,
+     1,
+     290
+    ],
+    [
+     292,
+     1,
+     292
+    ],
+    [
+     294,
+     1,
+     294
+    ],
+    [
+     296,
+     1,
+     296
+    ],
+    [
+     298,
+     1,
+     298
+    ]
+   ],
+   "patch_sha256": "e7c7e2e050e6e2a4bb0be6a9328f300157ca5777b04df292d0535a55ec5589f8",
+   "size": 465,
+   "source_sha256": "78fb120af71a0efe21b853e2396290e21a2b069f5b455a118b92e7ee888d801c",
+   "target_sha256": "54f425792e1c4ab069535f55c45566aaef02a961866d2fdf9a9d24e2d9ad4dc4",
+   "tampered": {
+    "truncado": "Parche BPS truncado",
+    "crc-parche": "CRC del parche BPS incorrecto",
+    "crc-final": "CRC o tamaño de los archivos BPS incorrecto",
+    "magia": "El parche BPS no corresponde a los archivos",
+    "accion-copia": "Acción BPS no válida para la verificación lineal"
+   }
+  },
+  {
+   "name": "vacio-a-datos",
+   "seed": 7,
+   "source": 0,
+   "target": 20,
+   "edits": [],
+   "patch_sha256": "01c92ded76cfd10befe9d801711c02f4388910b508c672f6f3bdb0a672c1770c",
+   "size": 40,
+   "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "target_sha256": "21c7743b88ccf5b1c4b466de13ee26cee17b5137dd028d44b76c74dbf4a7237a",
+   "tampered": {
+    "truncado": "Parche BPS truncado",
+    "crc-parche": "CRC del parche BPS incorrecto",
+    "crc-final": "CRC o tamaño de los archivos BPS incorrecto",
+    "magia": "El parche BPS no corresponde a los archivos",
+    "accion-copia": "El parche BPS no reconstruye exactamente la imagen traducida"
+   }
+  },
+  {
+   "name": "largo-unico",
+   "seed": 8,
+   "source": 1,
+   "target": 1,
+   "edits": [
+    [
+     0,
+     1,
+     1
+    ]
+   ],
+   "patch_sha256": "300d605dc023d8f9c9cf6cacf5d96cdc31f4f5d1ebe09d12e3d5210128016763",
+   "size": 21,
+   "source_sha256": "0a2c6ea0370d1d49c411a6e2396695fcd4eab03d96e9e7a8a3ec1ec312d9ab38",
+   "target_sha256": "acac86c0e609ca906f632b0e2dacccb2b77d22b0621f20ebece1a4835b93f6f0",
+   "tampered": {
+    "truncado": "Parche BPS truncado",
+    "crc-parche": "CRC del parche BPS incorrecto",
+    "crc-final": "CRC o tamaño de los archivos BPS incorrecto",
+    "magia": "El parche BPS no corresponde a los archivos",
+    "accion-copia": "El parche BPS no corresponde a los archivos"
+   }
+  }
+ ]
+}
