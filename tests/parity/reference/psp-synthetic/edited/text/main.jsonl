@@ -1,0 +1,3 @@
+{"id":"text.5d36d5af097e792053f341034dab596e","source":"Hello traveller!","target":"Hola","status":"translated","context":"","encoding":"ascii","constraints":{"max_bytes":16},"tokens":[],"notes":"Revisar contexto"}
+{"id":"text.1ce17819ecf2f77088e4d19aa3ec8183","source":"Good morning!","target":"","status":"untranslated","context":"","encoding":"ascii","constraints":{"max_bytes":13},"tokens":[],"notes":""}
+{"id":"text.b2df176651e30c7a6096ecebea63f633","source":"Generic ISO fixture","target":"","status":"untranslated","context":"","encoding":"ascii","constraints":{"max_bytes":19},"tokens":[],"notes":""}

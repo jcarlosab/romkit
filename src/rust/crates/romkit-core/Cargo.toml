@@ -1,0 +1,25 @@
+[package]
+name = "romkit-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "Núcleo de ROMKit en Rust: lectura ISO9660/PSP, inventario, escáner de texto y contrato de proyecto"
+
+[dependencies]
+libz-sys = { version = "1", default-features = false, features = ["static"] }
+memmap2 = "0.9"
+png = "0.17"
+regex = "1"
+ureq = "2"
+serde = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+toml = "0.8"
+walkdir = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+base64 = "0.22"
+tempfile = "3"
+walkdir = "2"

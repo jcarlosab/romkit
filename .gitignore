@@ -1,15 +1,3 @@
-.venv/
-.venv-backup-*/
-venv/
-env/
-__pycache__/
-*.py[cod]
-*.egg-info/
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-.coverage
-htmlcov/
 .romkit/
 *.rom
 *.iso
@@ -33,10 +21,10 @@ htmlcov/
 *.ppf
 *.exe
 *.dll
-*.pyd
 roms/
 isos/
 build/
+target/
 dist/
 out/
 local/
@@ -55,3 +43,11 @@ scraper_config.json.*.bak
 .env
 .env.*
 *.log
+
+# Referencia de paridad: material sintético generado por la versión Python retirada.
+!tests/parity/reference/*.iso
+!tests/parity/reference/**/project.toml
+!tests/parity/reference/**/text/*.jsonl
+
+# Tablas de Unicode y códecs de romkit-core (no son ROM).
+!src/rust/crates/romkit-core/data/*.bin

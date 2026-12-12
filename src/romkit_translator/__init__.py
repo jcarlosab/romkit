@@ -1,1 +1,0 @@
-"""ROMKit Translator application."""

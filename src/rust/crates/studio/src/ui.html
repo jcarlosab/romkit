@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>ROMKit Studio</title>
+<style>
+{{css}}
+.menubar { display: flex; gap: 2px; background: #fff; border-bottom: 1px solid var(--line); padding: 2px 6px; position: relative; z-index: 5; }
+.menubar > div { position: relative; }
+.menubar > div > button { border: none; background: none; padding: 4px 10px; border-radius: 4px; }
+.menubar > div > button:hover, .menubar > div.open > button { background: var(--accent); color: #fff; }
+.menu { position: absolute; top: 100%; left: 0; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 20px #0002; min-width: 280px; padding: 4px 0; display: none; }
+.menubar > div.open .menu { display: block; }
+.menu button { border: none; border-radius: 0; width: 100%; justify-content: space-between; padding: 8px 12px; background: none; }
+.menu button:hover:enabled { background: var(--accent); color: #fff; }
+.menu hr { border: none; border-top: 1px solid var(--line); margin: 4px 0; }
+.menu kbd { font: inherit; color: var(--muted); }
+.layout { flex: 1; display: grid; grid-template-columns: 270px 1fr; min-height: 0; }
+aside { background: var(--bg); border-right: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 4px; overflow: auto; }
+aside h2, .panel-title { font-size: 14px; margin: 0; padding: 6px 8px; background: var(--head); font-weight: 600; }
+fieldset { border: 1px solid #cbd5e1; border-radius: 8px; margin: 8px 0 0; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+legend { font-weight: 600; padding: 0 4px; }
+fieldset button { justify-content: flex-start; min-height: 38px; }
+fieldset button svg { width: 24px; height: 24px; }
+main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+#start { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 64px; gap: 10px; }
+#start .eyebrow { color: #3663a0; font-weight: 600; font-size: 12px; letter-spacing: .06em; }
+#start h1 { margin: 0; font-size: 32px; font-weight: 600; }
+#start p { margin: 0; color: var(--muted); }
+#start .hint { color: #617087; font-size: 12px; }
+#page { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; min-height: 0; }
+.heading { display: flex; align-items: center; gap: 8px; }
+#image-name { flex: 1; font-size: 24px; font-weight: 600; word-break: break-all; }
+#info { width: 30px; height: 30px; padding: 0; border-radius: 15px; justify-content: center; }
+.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.bar .spacer { flex: 1; }
+#table-scroll { flex: 1; min-height: 120px; position: relative; outline: none; }
+#table { table-layout: fixed; user-select: none; }
+#table tbody tr { height: 28px; }
+#table tbody tr.selected { background: #bfdbfe; }
+#table tbody tr.selected.current { background: var(--accent) !important; color: #fff; }
+#table td:first-child { text-align: center; }
+#table input { width: 16px; height: 16px; margin: 0; accent-color: var(--ok); }
+.activity { height: 150px; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+#log { flex: 1; resize: none; border: none; border-radius: 0; font-size: 13px; }
+.dialog label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.dialog pre { margin: 0; white-space: pre-wrap; word-break: break-all; font: 13px/1.45 "Segoe UI", system-ui, sans-serif; overflow: auto; max-height: 60vh; background: #fff; border: 1px solid #cbd5e1; padding: 8px; }
+</style>
+</head>
+<body>
+<nav class="menubar" aria-label="Menú">
+  <div><button data-menu>Archivo</button>
+    <div class="menu" role="menu">
+      <button data-action="open">Abrir ROM/ISO…<kbd>Ctrl+O</kbd></button>
+      <button data-action="closeImage">Cerrar imagen</button>
+      <hr><button data-action="exit">Salir<kbd>Ctrl+Q</kbd></button>
+    </div></div>
+  <div><button data-menu>Herramientas</button>
+    <div class="menu" role="menu">
+      <button data-action="extract">Extraer archivos</button>
+      <button data-action="analyze">Buscar textos</button>
+      <button data-action="exportImages">Buscar y extraer imágenes…</button>
+      <button data-action="importImages">Importar imágenes…</button>
+      <button data-action="exportTexts">Exportar textos…</button>
+      <button data-action="createDelta">Crear parche delta…</button>
+    </div></div>
+</nav>
+<div class="layout">
+  <aside aria-label="Acciones">
+    <h2>Acciones</h2>
+    <fieldset><legend>Textos</legend>
+      <button data-action="open">{{icon:open-rom}}Abrir ROM/ISO…</button>
+      <button data-action="extract" title="Extraer los archivos de la imagen a la carpeta de trabajo">{{icon:extract}}Extraer archivos</button>
+      <button data-action="analyze">{{icon:search-text}}Buscar textos</button>
+    </fieldset>
+    <fieldset><legend>Imágenes</legend>
+      <button data-action="exportImages" title="Buscar imágenes en archivos y contenedores BND, ZIP y zlib/gzip. Convierte texturas PSP GIM a PNG.">{{icon:search-images}}Buscar y extraer imágenes…</button>
+      <button data-action="importImages" title="Reinsertar PNG editados de una exportación con imagenes.json y crear una ISO nueva">{{icon:import-translation}}Importar imágenes…</button>
+    </fieldset>
+    <fieldset><legend>Parches</legend>
+      <button data-action="createDelta">{{icon:export-text}}Crear parche delta…</button>
+    </fieldset>
+  </aside>
+  <main>
+    <section id="start">
+      <div class="eyebrow">ROMKIT STUDIO</div>
+      <h1>Explora tu ROM</h1>
+      <p>Abre una ROM o imagen de disco para explorar sus recursos<br>y preparar un proyecto de traducción.</p>
+      <button class="primary" data-action="open">{{icon:open-rom}}Abrir ROM/ISO</button>
+      <div class="hint">La imagen original se conserva intacta.</div>
+    </section>
+    <section id="page" hidden>
+      <div class="heading"><div id="image-name"></div>
+        <button id="info" title="Información de la imagen, del archivo y del texto seleccionado" aria-label="Información de la imagen y del texto seleccionado">{{icon:info}}</button></div>
+      <div>Selecciona filas con clic, Ctrl o Mayús. Espacio marca o desmarca; las casillas indican qué se exportará.</div>
+      <input type="search" id="search" placeholder="Buscar texto, archivo o codificación…" aria-label="Buscar textos">
+      <div class="bar">
+        <button id="mark" title="Marcar las filas seleccionadas. Espacio alterna sus marcas">{{icon:mark}}Marcar selección</button>
+        <button id="unmark">{{icon:unmark}}Desmarcar selección</button>
+        <button id="remove" title="Quitar solo de esta lista. Ctrl+Z restaura la última eliminación; no se modifica el juego">{{icon:remove}}Quitar de la lista</button>
+        <button id="restore" title="Restaurar última eliminación (Ctrl+Z)">{{icon:restore}}Restaurar</button>
+      </div>
+      <div class="bar">
+        <button id="mark-results" title="Marca los resultados de la búsqueda, evitando duplicados que ocupen los mismos bytes">{{icon:mark}}Marcar resultados</button>
+        <button id="clear-marks">{{icon:unmark}}Desmarcar todo</button>
+        <span class="spacer"></span>
+        <button id="export-texts" class="primary" data-action="exportTexts" title="Guardar los textos seleccionados como proyecto para ROMKit Translator">{{icon:export-text}}Exportar marcados…</button>
+      </div>
+      <div id="count" class="muted"></div>
+      <div class="scroll" id="table-scroll" tabindex="0" aria-label="Textos encontrados">
+        <table id="table">
+          <thead><tr><th style="width:80px">Exportar</th><th>Texto</th><th style="width:220px">Archivo de origen</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+<section class="activity" aria-label="Actividad"><div class="panel-title">Actividad</div>
+  <textarea id="log" readonly placeholder="La actividad y los avisos aparecerán aquí."></textarea></section>
+<div class="status"><span id="status-text">Listo · Sin imagen abierta</span><progress id="progress" max="100" value="0" style="width:160px"></progress></div>
+<script>
+{{js}}
+const ROW_HEIGHT = 28;
+let view = { image: null, workspace: false, resources: 0, busy: false };
+let candidates = [], checked = new Set(), restorable = false;
+let visible = [], selected = new Set(), anchor = null, current = null, query = "", closing = false;
+
+// ---- Estado y acciones
+function log(message) {
+  const box = $("log");
+  box.value += (box.value ? "\n" : "") + message;
+  const lines = box.value.split("\n");
+  if (lines.length > 1000) box.value = lines.slice(-1000).join("\n");
+  box.scrollTop = box.scrollHeight;
+}
+function status(text) { $("status-text").textContent = text; }
+function enabled(action) {
+  const v = view, busy = v.busy, has = !!v.image;
+  return {
+    open: !busy, closeImage: has && !busy, exit: true,
+    extract: has && v.workspace && !busy && !v.resources,
+    analyze: !!v.resources && !busy,
+    exportImages: !!v.resources && v.workspace && !busy,
+    importImages: has && v.workspace && !busy,
+    createDelta: has && !busy,
+    exportTexts: checked.size > 0 && !busy,
+  }[action];
+}
+function refresh() {
+  for (const button of document.querySelectorAll("[data-action]")) button.disabled = !enabled(button.dataset.action);
+  const busy = view.busy, highlighted = selected.size > 0;
+  $("start").hidden = !!view.image;
+  $("page").hidden = !view.image;
+  if (view.image) $("image-name").textContent = view.image.name;
+  for (const id of ["mark", "unmark", "remove"]) $(id).disabled = !highlighted || busy;
+  $("restore").disabled = !restorable || busy;
+  $("mark-results").disabled = !visible.length || busy;
+  $("clear-marks").disabled = !checked.size || busy;
+  $("search").disabled = busy;
+  $("count").textContent = `${visible.length.toLocaleString("es-ES")} resultados de ${candidates.length.toLocaleString("es-ES")} textos · ${checked.size.toLocaleString("es-ES")} marcados para exportar`;
+  if (!busy) status(view.image ? `Imagen abierta · ${view.image.name}` : "Listo · Sin imagen abierta");
+}
+function setView(next) { view = next; refresh(); }
+
+// ---- Tabla (virtualizada)
+function fold(text) { return text.toLowerCase(); }
+function applyFilter() {
+  const q = fold(query.trim());
+  visible = [];
+  candidates.forEach((c, row) => { if (!q || fold(`${c[0]}\n${c[1]}\n${c[2]}`).includes(q)) visible.push(row); });
+  for (const row of [...selected]) if (!visible.includes(row)) selected.delete(row);
+  drawRows();
+  refresh();
+}
+function setTable(data) {
+  candidates = data.candidates; checked = new Set(data.checked); restorable = data.restorable;
+  selected.clear(); anchor = current = null;
+  applyFilter();
+}
+function setChecks(data) { checked = new Set(data.checked); restorable = data.restorable; drawRows(); refresh(); }
+function tooltip(c) { return `Offset: ${c[4]} · ${c[5]} bytes\n${c[6]}`; }
+function drawRows() {
+  const scroll = $("table-scroll"), body = $("rows");
+  const header = 32, first = Math.max(0, Math.floor((scroll.scrollTop - header) / ROW_HEIGHT) - 5);
+  const last = Math.min(visible.length, first + Math.ceil(scroll.clientHeight / ROW_HEIGHT) + 10);
+  body.replaceChildren();
+  if (first > 0) body.append(el("tr", { style: `height:${first * ROW_HEIGHT}px`, "aria-hidden": "true" }));
+  for (let i = first; i < last; i++) {
+    const row = visible[i], c = candidates[row];
+    const box = el("input", { type: "checkbox", "aria-label": "Exportar", checked: checked.has(row), disabled: view.busy,
+      onclick: (e) => { e.stopPropagation(); call("check", { row, value: e.target.checked }).then(setChecks); } });
+    body.append(el("tr", { class: [selected.has(row) ? "selected" : "", row === current ? "current" : ""].join(" "), title: tooltip(c),
+      onmousedown: (e) => clickRow(e, i) },
+      el("td", {}, box), el("td", {}, c[0]), el("td", {}, c[1])));
+  }
+  if (last < visible.length) body.append(el("tr", { style: `height:${(visible.length - last) * ROW_HEIGHT}px`, "aria-hidden": "true" }));
+}
+function clickRow(e, index) {
+  if (e.target.tagName === "INPUT") return;
+  const row = visible[index];
+  if (e.shiftKey && anchor !== null) {
+    const from = visible.indexOf(anchor), [a, b] = from < index ? [from, index] : [index, from];
+    if (!e.ctrlKey) selected.clear();
+    for (let i = a; i <= b; i++) selected.add(visible[i]);
+  } else if (e.ctrlKey) {
+    if (selected.has(row)) selected.delete(row); else selected.add(row);
+    anchor = row;
+  } else {
+    selected = new Set([row]);
+    anchor = row;
+  }
+  current = row;
+  $("table-scroll").focus();
+  drawRows();
+  refresh();
+}
+function moveCurrent(step, extend) {
+  if (!visible.length) return;
+  let index = visible.indexOf(current);
+  index = Math.max(0, Math.min(visible.length - 1, index < 0 ? 0 : index + step));
+  current = visible[index];
+  if (extend && anchor !== null) {
+    const from = visible.indexOf(anchor), [a, b] = from < index ? [from, index] : [index, from];
+    selected = new Set(visible.slice(a, b + 1));
+  } else { selected = new Set([current]); anchor = current; }
+  const scroll = $("table-scroll"), top = 32 + index * ROW_HEIGHT;
+  if (top < scroll.scrollTop + 32) scroll.scrollTop = top - 32;
+  else if (top + ROW_HEIGHT > scroll.scrollTop + scroll.clientHeight) scroll.scrollTop = top + ROW_HEIGHT - scroll.clientHeight;
+  drawRows(); refresh();
+}
+$("table-scroll").addEventListener("scroll", () => requestAnimationFrame(drawRows));
+window.addEventListener("resize", () => drawRows());
+const rows = () => [...selected].sort((a, b) => a - b);
+$("table-scroll").addEventListener("keydown", (e) => {
+  if (view.busy) return;
+  const page = Math.max(1, Math.floor($("table-scroll").clientHeight / ROW_HEIGHT) - 1);
+  const keys = { ArrowDown: 1, ArrowUp: -1, PageDown: page, PageUp: -page };
+  if (e.key in keys) { e.preventDefault(); moveCurrent(keys[e.key], e.shiftKey); }
+  else if (e.key === "Home" || e.key === "End") { e.preventDefault(); moveCurrent(e.key === "Home" ? -visible.length : visible.length, e.shiftKey); }
+  else if (e.key === " " && selected.size) { e.preventDefault(); if (!e.repeat) call("toggle", { rows: rows() }).then(setChecks); }
+  else if (e.key === "Delete" && selected.size) { e.preventDefault(); removeSelection(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === "z") { e.preventDefault(); restore(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === "c" && selected.size) { e.preventDefault(); copyTexts(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === "a") { e.preventDefault(); selected = new Set(visible); drawRows(); refresh(); }
+});
+function removeSelection() { call("remove", { rows: rows() }).then((data) => { setTable(data); $("table-scroll").focus(); }); }
+function restore() { if (restorable) call("restore").then(setTable); }
+function copyTexts() {
+  const area = el("textarea", { style: "position:fixed;left:-9999px" });
+  area.value = rows().map((r) => candidates[r][0]).join("\n");
+  document.body.append(area); area.select(); document.execCommand("copy"); area.remove();
+  status(`${selected.size} textos copiados`);
+}
+$("mark").onclick = () => call("mark", { rows: rows() }).then(setChecks);
+$("unmark").onclick = () => call("unmark", { rows: rows() }).then(setChecks);
+$("remove").onclick = removeSelection;
+$("restore").onclick = restore;
+$("mark-results").onclick = () => { query = $("search").value; applyFilter(); call("mark", { rows: visible }).then(setChecks); };
+$("clear-marks").onclick = () => call("clearMarks").then(setChecks);
+let searchTimer = null;
+$("search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { query = $("search").value; applyFilter(); }, 180); });
+$("search").addEventListener("keydown", (e) => { if (e.key === "Enter") { clearTimeout(searchTimer); query = $("search").value; applyFilter(); } });
+
+// ---- Diálogos
+function dialog(title, body, buttons, width = 520) {
+  return new Promise((resolve) => {
+    const finish = (value) => { backdrop.remove(); resolve(value); };
+    const row = el("div", { class: "buttons" }, buttons.map((b, i) =>
+      el("button", { class: i === 0 ? "primary" : "", onclick: () => finish(b) }, b)));
+    const backdrop = el("div", { class: "dialog-backdrop", role: "dialog", "aria-modal": "true" },
+      el("div", { class: "dialog", style: `width:${width}px` }, el("h2", {}, title), body, row));
+    backdrop.addEventListener("keydown", (e) => { if (e.key === "Escape") finish(null); if (e.key === "Enter" && e.target.tagName === "INPUT") finish(buttons[0]); });
+    document.body.append(backdrop);
+    (body.querySelector && body.querySelector("input, select") || row.querySelector("button")).focus();
+  });
+}
+const message = (title, text, detail = "") => dialog(title, el("div", {}, el("pre", {}, text), detail ? el("p", { class: "muted" }, detail) : null), ["Aceptar"]);
+$("info").onclick = () => {
+  const i = view.image, sections = [i.name, `${i.size.toLocaleString("es-ES")} bytes · Plataforma: ${i.platform}\n${i.path}\nSHA-256: ${i.sha256}`];
+  if (current !== null && candidates[current]) {
+    const c = candidates[current];
+    sections.push(`TEXTO SELECCIONADO\n${c[0]}\n\n${c[1]}\nCodificación: ${c[2]} · Confianza: ${Math.round(c[3] * 100)}%\nOffset: ${c[4]} · ${c[5]} bytes\n${c[6]}`);
+  }
+  dialog("Información", el("pre", { style: "height:340px" }, sections.join("\n\n")), ["Cerrar"], 640);
+};
+
+// ---- Tareas
+listen("progress", (p) => {
+  const bar = $("progress");
+  bar.max = 100; bar.value = p.total ? Math.floor(p.completed * 100 / p.total) : 0;
+  if (!closing) status(p.message);
+});
+async function task(cmd, args = {}) {
+  setView({ ...view, busy: true });
+  $("progress").removeAttribute("value");
+  const answer = await call(cmd, args);
+  $("progress").value = 100;
+  if (answer.error) { log(`Error · ${answer.error}`); setView({ ...view, busy: false }); return null; }
+  if (answer.result === null || answer.result === undefined) { setView({ ...view, busy: false }); return null; }
+  setView(answer.view);
+  if (closing) { closeWindow(); return null; }
+  const result = answer.result;
+  if (result.cancelled) { log("Operación cancelada"); return null; }
+  if (result.error) { log(`Error · ${result.error}`); return null; }
+  return result.value;
+}
+const actions = {
+  async open() {
+    const chosen = await call("chooseImage");
+    if (!chosen.path) return;
+    const inspection = await task("inspect", { path: chosen.path });
+    if (!inspection) return;
+    let platform = inspection.detected;
+    if (!platform) {
+      const select = el("select", {}, inspection.platforms.map((p) => el("option", { value: p.id }, p.name)));
+      const choice = await dialog("Seleccionar plataforma",
+        el("label", {}, "La detección no es concluyente. Selecciona la plataforma:", select), ["Aceptar", "Cancelar"]);
+      if (choice !== "Aceptar") return;
+      platform = select.value;
+    }
+    const folder = await call("chooseWorkspace");
+    if (!folder.path) return;
+    const opened = await task("prepare", { platform, workspace: folder.path });
+    if (opened) { log(opened.message); setTable(await call("table")); }
+  },
+  async closeImage() { setView(await call("closeImage")); setTable(await call("table")); $("search").value = query = ""; },
+  exit() { window.onCloseRequested(); },
+  async extract() { const done = await task("extract"); if (done) log(done.message); },
+  async analyze() {
+    const done = await task("analyze");
+    if (done) { log(done.message); $("search").value = query = ""; setTable(await call("table")); }
+  },
+  async exportTexts() {
+    const folder = await call("chooseProject");
+    if (!folder.path) return;
+    const source = el("input", { type: "text", value: "ja", "aria-label": "Idioma original" });
+    const target = el("input", { type: "text", value: "es-ES", "aria-label": "Idioma de destino" });
+    const choice = await dialog("Idiomas del proyecto", el("div", { style: "display:flex;flex-direction:column;gap:10px" },
+      el("label", {}, "Idioma del texto original:", source), el("label", {}, "Idioma de destino:", target)), ["Aceptar", "Cancelar"], 420);
+    if (choice !== "Aceptar") return;
+    const done = await task("exportProject", { destination: folder.path, source: source.value, target: target.value });
+    if (done) log(done.message);
+  },
+  async exportImages() {
+    const r = await task("exportImages");
+    if (!r) return;
+    let text = r.count ? `${r.count} imágenes guardadas en:\n${r.path}` : "No se han encontrado imágenes en los formatos compatibles.";
+    if (!r.count && r.warnings) text += `\nInforme de formatos y errores: ${r.manifest}`;
+    log(text);
+    message("Extracción de imágenes", text, `${r.containers} contenedores abiertos · ${r.duplicates} imágenes repetidas omitidas · ${r.warnings} avisos.\n` +
+      "PNG/JPEG/GIF/BMP/WebP y texturas PSP GIM convertidas a PNG. Consulta imagenes.json para ver el origen y los formatos no compatibles.");
+  },
+  async importImages() {
+    const r = await task("importImages");
+    if (!r) return;
+    log(`ISO con imágenes creada · ${r.path}\n${r.images} apariciones modificadas · ${r.resources} recursos. Verificación estructural realizada; pendiente probar en emulador.`);
+    message("Imágenes reinsertadas", `${r.path}\n${r.images} apariciones en ${r.resources} recursos.`,
+      "La ISO original se conserva. Prueba la nueva ISO en PPSSPP. Una imagen deduplicada se aplica a todas sus apariciones del manifiesto.");
+  },
+  async createDelta() {
+    const r = await task("createDelta");
+    if (!r) return;
+    const size = r.size.toLocaleString("es-ES");
+    log(`Parche BPS verificado · ${r.path}\n${size} bytes · SHA-256 del original: ${r.source_sha256}\nSHA-256 del destino: ${r.target_sha256}`);
+    message("Parche BPS creado", `${r.path}\n${size} bytes`, "Verificado contra la imagen de destino. Para aplicarlo se necesita exactamente la ROM original usada como base; sus CRC se incluyen en el parche. Si partiste de un parche inglés, esa es la base requerida.");
+  },
+};
+document.addEventListener("click", (e) => {
+  const menu = e.target.closest("[data-menu]");
+  for (const open of document.querySelectorAll(".menubar > div.open")) if (!menu || open !== menu.parentElement) open.classList.remove("open");
+  if (menu) { menu.parentElement.classList.toggle("open"); return; }
+  const button = e.target.closest("[data-action]");
+  if (button && !button.disabled) actions[button.dataset.action]();
+});
+document.addEventListener("keydown", (e) => {
+  if (!e.ctrlKey || document.querySelector(".dialog-backdrop")) return;
+  const key = e.key.toLowerCase();
+  if (key === "o" && enabled("open")) { e.preventDefault(); actions.open(); }
+  else if (key === "q") { e.preventDefault(); actions.exit(); }
+  else if (key === "f" && view.image) { e.preventDefault(); $("search").focus(); }
+});
+// Al cerrar durante una tarea, se cancela y la ventana se cierra cuando termina.
+window.onCloseRequested = async () => {
+  if (!view.busy) { closeWindow(); return; }
+  closing = true;
+  status("Terminando la operación antes de cerrar…");
+  const answer = await call("cancel");
+  if (!answer.busy) closeWindow();
+};
+call("init").then((info) => { document.title = info.title; refresh(); });
+</script>
+</body>
+</html>

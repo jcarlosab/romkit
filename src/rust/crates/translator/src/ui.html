@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>ROMKit Translator</title>
+<style>
+{{css}}
+main { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; min-height: 0; }
+#feedback:empty { display: none; }
+.search { display: flex; gap: 8px; align-items: center; }
+.search input { flex: 1; }
+.split { flex: 1; display: grid; grid-template-columns: 3fr 2fr; gap: 12px; min-height: 0; }
+#table-scroll { position: relative; }
+#table { table-layout: fixed; }
+#table td:nth-child(1) { width: 90px; }
+#table tbody tr { height: 28px; cursor: default; }
+.editor { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: auto; padding: 0 8px; }
+.editor[aria-disabled="true"] { opacity: .55; pointer-events: none; }
+.editor h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.editor .row { display: flex; align-items: center; justify-content: space-between; }
+#source, #target { flex: 1; min-height: 90px; }
+#notes, #suggestion { min-height: 60px; }
+#unit-id { font-family: Consolas, monospace; font-size: 12px; color: var(--muted); word-break: break-all; }
+#validation { white-space: pre-wrap; font-size: 13px; }
+#suggestion-feedback { white-space: pre-wrap; font-size: 13px; color: var(--muted); }
+.chars-table input { width: 100%; }
+.chars-table td { max-width: none; }
+.preview td { max-width: 240px; }
+</style>
+</head>
+<body>
+<div class="toolbar" role="toolbar" aria-label="Proyecto">
+  <button id="open">{{icon:open-project}}Abrir proyecto…</button>
+  <button id="save" disabled>{{icon:save}}Guardar</button>
+  <button id="validate" disabled>{{icon:validate}}Validar traducciones</button>
+  <button id="characters" disabled>{{icon:special-characters}}Caracteres especiales…</button>
+  <button id="undo" disabled>{{icon:restore}}Deshacer sustitución</button>
+</div>
+<main>
+  <div id="project">Abre una carpeta con project.toml para comenzar.</div>
+  <div id="feedback" role="status"></div>
+  <div class="search">
+    <input type="search" id="search" placeholder="Buscar en originales, traducciones o ID… (Ctrl+F)" aria-label="Buscar textos">
+    <span id="search-results" class="muted"></span>
+  </div>
+  <div class="split">
+    <div class="scroll" id="table-scroll" tabindex="0" aria-label="Textos del proyecto">
+      <table id="table">
+        <thead><tr><th style="width:90px">Estado</th><th style="width:110px">ID</th><th>Original</th><th>Traducción</th><th>Validación</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <section class="editor" id="editor" aria-disabled="true" aria-label="Editor de la entrada">
+      <div id="unit-id">Selecciona una entrada</div>
+      <h3>Original</h3>
+      <textarea id="source" readonly aria-label="Original"></textarea>
+      <div class="row"><h3>Traducción</h3>
+        <button id="suggest" title="Consultar MyMemory online con el texto original seleccionado">{{icon:suggest}}Sugerir traducción</button></div>
+      <textarea id="target" aria-label="Traducción"></textarea>
+      <div id="suggestion-feedback"></div>
+      <textarea id="suggestion" readonly hidden aria-label="Sugerencia"></textarea>
+      <div><button id="use-suggestion" class="primary" hidden>{{icon:apply}}Usar sugerencia</button></div>
+      <label class="check"><input type="checkbox" id="reviewed">Revisada</label>
+      <h3>Notas</h3>
+      <textarea id="notes" aria-label="Notas"></textarea>
+      <div id="validation"></div>
+    </section>
+  </div>
+</main>
+<div class="status"><span id="status-text"></span>
+  <progress id="progress" max="1" value="0" title="Cada entrada traducida o revisada cuenta una vez, aunque una revisada tenga traducción vacía. No mide la calidad ni la longitud del texto." aria-label="Avance estimado de traducción"></progress>
+  <span id="progress-text" class="muted"></span></div>
+<script>
+{{js}}
+const LABELS = { untranslated: "Pendiente", translated: "Traducida", reviewed: "Revisada" };
+const SUGGESTION_INFO = "Sugerencias online: MyMemory. Se envía solo el texto original seleccionado.";
+const ROW_HEIGHT = 28;
+let records = [], visible = [], current = null, summary = { translated: 0, total: 0, dirty: false, undo: false };
+let projectOpen = false, query = "";
+
+// ---- Estado general
+function setSummary(next) {
+  summary = next;
+  const percentage = summary.total ? summary.translated * 100 / summary.total : 0;
+  $("progress").max = Math.max(summary.total, 1);
+  $("progress").value = summary.translated;
+  $("progress-text").textContent = `${percentage.toFixed(3)}% completado`;
+  $("status-text").textContent = `${summary.translated} / ${summary.total} traducidas o revisadas` + (summary.dirty ? " · Cambios sin guardar" : "");
+  $("save").disabled = !summary.dirty;
+  $("validate").disabled = !projectOpen;
+  $("characters").disabled = !projectOpen;
+  $("undo").disabled = !summary.undo;
+  $("search-results").textContent = `${visible.length} / ${summary.total} textos`;
+}
+function feedback(text, error = false) { $("feedback").textContent = text; $("feedback").className = error ? "error" : ""; }
+
+// ---- Tabla (virtualizada: solo se dibujan las filas visibles)
+function fold(text) { return text.toLowerCase().replace(/ß/g, "ss"); }
+function applyFilter() {
+  const q = fold(query.trim());
+  visible = q ? records.filter((r) => [r.id, r.source, r.target].some((v) => fold(v).includes(q))).map((r) => r.row)
+              : records.map((r) => r.row);
+  $("search-results").textContent = `${visible.length} / ${summary.total} textos`;
+  drawRows();
+}
+function validationText(r) {
+  const v = r.validation;
+  if (r.status === "untranslated") return "Pendiente";
+  if (!v.valid) return v.issues.map((i) => i.message).join(" · ");
+  if (v.encoded_bytes !== null) return `${v.encoded_bytes}${v.max_bytes !== null ? " / " + v.max_bytes : ""} bytes`;
+  return "Correcta";
+}
+function drawRows() {
+  const scroll = $("table-scroll"), body = $("rows");
+  const header = 32, first = Math.max(0, Math.floor((scroll.scrollTop - header) / ROW_HEIGHT) - 5);
+  const count = Math.ceil(scroll.clientHeight / ROW_HEIGHT) + 10, last = Math.min(visible.length, first + count);
+  body.replaceChildren();
+  if (first > 0) body.append(el("tr", { style: `height:${first * ROW_HEIGHT}px`, "aria-hidden": "true" }));
+  for (let i = first; i < last; i++) {
+    const r = records[visible[i]];
+    const invalid = r.status !== "untranslated" && !r.validation.valid;
+    const issues = r.validation.issues.map((x) => x.message).join("\n");
+    body.append(el("tr", { class: [r.row === current ? "current" : "", invalid ? "invalid" : ""].join(" "), "data-row": r.row,
+      onclick: () => select(r.row) },
+      el("td", { title: issues }, LABELS[r.status]), el("td", { title: r.id }, r.id), el("td", { title: r.source }, r.source),
+      el("td", { title: r.target }, r.target), el("td", { title: issues }, validationText(r))));
+  }
+  if (last < visible.length) body.append(el("tr", { style: `height:${(visible.length - last) * ROW_HEIGHT}px`, "aria-hidden": "true" }));
+}
+$("table-scroll").addEventListener("scroll", () => requestAnimationFrame(drawRows));
+window.addEventListener("resize", () => drawRows());
+function scrollToCurrent() {
+  const index = visible.indexOf(current), scroll = $("table-scroll");
+  if (index < 0) return;
+  const top = 32 + index * ROW_HEIGHT;
+  if (top < scroll.scrollTop + 32) scroll.scrollTop = top - 32;
+  else if (top + ROW_HEIGHT > scroll.scrollTop + scroll.clientHeight) scroll.scrollTop = top + ROW_HEIGHT - scroll.clientHeight;
+}
+$("table-scroll").addEventListener("keydown", (e) => {
+  if (!visible.length || !["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(e.key)) return;
+  e.preventDefault();
+  const page = Math.floor($("table-scroll").clientHeight / ROW_HEIGHT);
+  const index = Math.max(0, visible.indexOf(current));
+  const step = { ArrowDown: 1, ArrowUp: -1, PageDown: page, PageUp: -page, Home: -Infinity, End: Infinity }[e.key];
+  select(visible[Math.min(visible.length - 1, Math.max(0, index + step))]);
+});
+
+// ---- Editor
+let suggestionRow = null;
+function select(row) {
+  current = row;
+  suggestionRow = null;
+  const r = row === null ? null : records[row];
+  $("editor").setAttribute("aria-disabled", r ? "false" : "true");
+  $("unit-id").textContent = r ? r.id : "Selecciona una entrada";
+  $("source").value = r ? r.source : "";
+  $("target").value = r ? r.target : "";
+  $("notes").value = r ? r.notes : "";
+  $("reviewed").checked = !!r && r.status === "reviewed";
+  $("suggestion").hidden = true; $("use-suggestion").hidden = true; $("suggestion").value = "";
+  $("suggest").disabled = !r;
+  $("suggestion-feedback").textContent = SUGGESTION_INFO;
+  showValidation(r);
+  scrollToCurrent();
+  drawRows();
+}
+function showValidation(r) {
+  const box = $("validation");
+  if (!r) { box.textContent = ""; return; }
+  const v = r.validation;
+  let usage = v.encoded_bytes === null ? "Tamaño desconocido" : `${v.encoded_bytes} bytes usados`;
+  if (v.max_bytes !== null) usage += ` · Límite: ${v.max_bytes} bytes`;
+  const details = [usage];
+  if (r.encoding) details.push(`Codificación: ${r.encoding}`);
+  if (r.tokens.length) details.push("Controles protegidos: " + r.tokens.join(", "));
+  details.push(...v.issues.map((i) => i.message));
+  box.textContent = details.join("\n");
+  box.className = v.valid ? "muted" : "error";
+}
+async function edited(status) {
+  if (current === null) return;
+  const row = current;
+  const result = await call("update", { row, target: $("target").value, status, notes: $("notes").value });
+  if (result.error) { feedback(result.error, true); return; }
+  records[row] = result.record;
+  setSummary(result.summary);
+  if (row === current) showValidation(result.record);
+  drawRows();
+}
+// Mismas reglas de estado que el editor de Base.
+function statusAfterChange() {
+  const r = records[current];
+  if ($("reviewed").checked) return "reviewed";
+  return $("target").value || r.status === "translated" ? "translated" : "untranslated";
+}
+$("target").addEventListener("input", () => {
+  if (current === null) return;
+  $("reviewed").checked = false;
+  records[current].status = $("target").value ? "translated" : "untranslated";
+  edited(statusAfterChange());
+});
+$("reviewed").addEventListener("change", () => edited(statusAfterChange()));
+$("notes").addEventListener("input", () => edited(statusAfterChange()));
+
+$("suggest").addEventListener("click", async () => {
+  if (current === null) return;
+  const row = current;
+  suggestionRow = row;
+  $("suggest").disabled = true;
+  $("suggestion-feedback").textContent = "Consultando MyMemory…";
+  const result = await call("suggest", { row });
+  if (suggestionRow !== row || current !== row) return; // Otra entrada seleccionada mientras tanto.
+  $("suggest").disabled = false;
+  if (result.error) { $("suggestion-feedback").textContent = result.error; return; }
+  $("suggestion").value = result.text;
+  $("suggestion").hidden = false; $("use-suggestion").hidden = false;
+  $("suggestion-feedback").textContent = "Propuesta de MyMemory. Revísala antes de usarla." + (result.issues.length ? "\n" + result.issues.join("\n") : "");
+});
+$("use-suggestion").addEventListener("click", () => {
+  $("target").value = $("suggestion").value;
+  $("target").dispatchEvent(new Event("input"));
+  $("suggestion").hidden = true; $("use-suggestion").hidden = true;
+});
+
+// ---- Proyecto
+async function confirmDirty() {
+  if (!summary.dirty) return true;
+  const choice = await ask("Cambios sin guardar", "¿Quieres guardar los cambios antes de continuar?", ["Guardar", "Descartar", "Cancelar"]);
+  if (choice === "Guardar") return save();
+  return choice === "Descartar";
+}
+async function openProject(path) {
+  if (!(await confirmDirty())) return;
+  const result = await call("open", path ? { path } : {});
+  if (result.cancelled) return;
+  if (result.error) { feedback(result.error, true); return; }
+  projectOpen = true;
+  records = result.records;
+  $("project").textContent = result.label;
+  feedback("");
+  query = ""; $("search").value = "";
+  setSummary(result.summary);
+  applyFilter();
+  select(records.length ? 0 : null);
+}
+async function save() {
+  const result = await call("save");
+  if (result.error) { feedback(result.error, true); return false; }
+  feedback("Traducciones guardadas.");
+  setSummary(result.summary);
+  return true;
+}
+$("open").addEventListener("click", () => openProject());
+$("save").addEventListener("click", () => save());
+$("validate").addEventListener("click", async () => {
+  const result = await call("validate");
+  records = result.records;
+  applyFilter();
+  if (current !== null) showValidation(records[current]);
+  feedback(`Validación terminada · ${result.errors} entradas con errores.`);
+});
+$("undo").addEventListener("click", async () => applyCharacters(await call("charsUndo")));
+let searchTimer = null;
+$("search").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    query = $("search").value;
+    applyFilter();
+    if (!visible.includes(current)) select(visible.length ? visible[0] : null); else scrollToCurrent();
+  }, 200);
+});
+document.addEventListener("keydown", (e) => {
+  if (!e.ctrlKey || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (key === "o") { e.preventDefault(); openProject(); }
+  else if (key === "s") { e.preventDefault(); if (summary.dirty) save(); }
+  else if (key === "f") { e.preventDefault(); $("search").focus(); $("search").select(); }
+});
+window.onCloseRequested = async () => { if (await confirmDirty()) closeWindow(); };
+
+// ---- Caracteres especiales
+function applyCharacters(result) {
+  if (result.error) { feedback(result.error, true); return; }
+  records = result.records;
+  setSummary(result.summary);
+  applyFilter();
+  select(current);
+  feedback(result.message);
+}
+$("characters").addEventListener("click", async () => {
+  const inspection = await call("charsInspect");
+  if (inspection.error) { feedback(inspection.error, true); return; }
+  const editors = [];
+  let planned = false;
+  const summaryBox = el("div", { style: "white-space: pre-wrap" });
+  const preview = el("tbody");
+  const previewButton = el("button", {}, "Previsualizar");
+  const applyButton = el("button", { class: "primary" }, "Aplicar a traducciones");
+  const mapping = () => editors.filter(([c, input]) => input.value !== c).map(([c, input]) => [c, input.value]);
+  const refresh = () => { previewButton.disabled = mapping().length === 0; applyButton.disabled = !planned; };
+  const changed = () => {
+    planned = false; preview.replaceChildren();
+    summaryBox.textContent = "Pulsa Previsualizar para comprobar las sustituciones. Los cambios se guardan después con Guardar.";
+    refresh();
+  };
+  const rows = inspection.characters.map((info) => {
+    const input = el("input", { type: "text", value: info.character, placeholder: "Vacío: eliminar", "aria-label": `Sustitución de ${info.code}` });
+    input.addEventListener("input", changed);
+    editors.push([info.character, input]);
+    return el("tr", { title: info.code + "\n" + info.compatibility }, el("td", {}, info.visible), el("td", {}, info.code),
+      el("td", {}, String(info.occurrences)), el("td", {}, String(info.entries)), el("td", {}, info.compatibility), el("td", {}, input));
+  });
+  summaryBox.textContent = inspection.characters.length
+    ? `${inspection.characters.length} caracteres especiales encontrados. Asigna sustituciones y pulsa Previsualizar.`
+    : "No hay caracteres especiales fuera de los controles en las traducciones.";
+  const close = el("button", {}, "Cerrar");
+  const backdrop = el("div", { class: "dialog-backdrop", role: "dialog", "aria-modal": "true", "aria-label": "Caracteres especiales" },
+    el("div", { class: "dialog", style: "width: 960px; height: 680px" },
+      el("h2", {}, "Caracteres especiales · Translator"),
+      el("div", {}, "Asigna sustituciones para todas las traducciones con texto del proyecto, también las pendientes. Los originales, las variables y los iconos de control se conservan. Los textos modificados pierden la marca Revisada."),
+      el("div", { class: "scroll", style: "flex: 3" }, el("table", { class: "chars-table" },
+        el("thead", {}, el("tr", {}, ["Carácter", "Unicode", "Usos", "Textos", "Compatibilidad", "Sustituir por"].map((h) => el("th", {}, h)))),
+        el("tbody", {}, rows))),
+      el("div", { class: "muted" }, "Un campo vacío elimina ese carácter. Los cambios no se encadenan: á → ñ y ñ → n produce ñ y n, respectivamente."),
+      summaryBox,
+      el("div", { class: "scroll", style: "flex: 2" }, el("table", { class: "preview" },
+        el("thead", {}, el("tr", {}, ["ID", "Antes", "Después"].map((h) => el("th", {}, h)))), preview)),
+      el("div", { class: "buttons", style: "justify-content: space-between" }, previewButton, el("div", { class: "buttons" }, applyButton, close))));
+  const finish = () => backdrop.remove();
+  close.addEventListener("click", finish);
+  backdrop.addEventListener("keydown", (e) => { if (e.key === "Escape") finish(); });
+  previewButton.addEventListener("click", async () => {
+    summaryBox.textContent = "Comprobando todas las traducciones…";
+    const plan = await call("charsPreview", { mapping: mapping() });
+    preview.replaceChildren();
+    if (plan.error) { planned = false; summaryBox.textContent = plan.error; refresh(); return; }
+    planned = plan.changes > 0;
+    for (const [id, before, after] of plan.sample)
+      preview.append(el("tr", {}, [id, before, after].map((t) => el("td", { title: t }, t.replace(/\n/g, " ↵ ")))));
+    summaryBox.textContent = `${plan.changes} textos y ${plan.occurrences} apariciones cambiarán. ${plan.invalid} textos modificados seguirán con errores de codec o límites.\nVista previa de los primeros 10. Aplicar modifica la sesión; después puedes deshacer o guardar.`;
+    refresh();
+  });
+  applyButton.addEventListener("click", async () => { const result = await call("charsApply"); finish(); applyCharacters(result); });
+  document.body.append(backdrop);
+  refresh();
+  close.focus();
+});
+
+// ---- Inicio
+setSummary(summary);
+call("init").then((info) => { if (info.project) openProject(info.project); });
+</script>
+</body>
+</html>

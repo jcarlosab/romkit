@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Retro M3U Organizer</title>
+<style>
+  :root { color-scheme: light dark; --accent: #2f6fde; --line: #8884; --muted: #888; --ok: #1f8a4c; --bad: #c83a3a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; height: 100vh; }
+  nav { display: flex; gap: 4px; padding: 10px 14px 0; border-bottom: 1px solid var(--line); }
+  nav button { border: 0; background: none; padding: 8px 14px; font: inherit; cursor: pointer; border-bottom: 2px solid transparent; color: inherit; }
+  nav button[aria-selected="true"] { border-color: var(--accent); font-weight: 600; }
+  main { flex: 1; overflow: auto; padding: 14px; }
+  section[hidden] { display: none; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .row > input, .grow { flex: 1; }
+  input[type=text] { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: inherit; }
+  button.action { font: inherit; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  ul.list { list-style: none; margin: 0 0 10px; padding: 0; border: 1px solid var(--line); border-radius: 4px; min-height: 180px; max-height: 46vh; overflow: auto; }
+  ul.list li { padding: 6px 10px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: baseline; cursor: default; }
+  ul.list li:last-child { border-bottom: 0; }
+  ul.list li.selected { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  ul.list li.empty { color: var(--muted); justify-content: center; }
+  .meta { color: var(--muted); font-size: 12px; }
+  .warn { color: var(--bad); font-size: 12px; }
+  #log { border-top: 1px solid var(--line); padding: 8px 14px; max-height: 22vh; overflow: auto; font-size: 13px; }
+  #log p { margin: 2px 0; }
+  #log .ok { color: var(--ok); } #log .bad { color: var(--bad); }
+  label.hint { display: block; margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<nav role="tablist">
+  <button role="tab" id="tab-auto" aria-selected="true" data-panel="auto">Modo automático</button>
+  <button role="tab" id="tab-manual" aria-selected="false" data-panel="manual">Modo manual</button>
+</nav>
+<main>
+  <section id="auto">
+    <div class="row">
+      <input type="text" id="dir" readonly placeholder="Carpeta de ROMs (no se entra en subcarpetas)">
+      <button class="action" id="pick">Seleccionar carpeta</button>
+      <button class="action" id="rescan" disabled>Volver a escanear</button>
+    </div>
+    <ul class="list" id="games" aria-label="Juegos multidisco"><li class="empty">Selecciona una carpeta para buscar juegos multidisco</li></ul>
+    <div class="row">
+      <span class="meta grow" id="summary"></span>
+      <button class="action" id="all" disabled>Seleccionar todos</button>
+      <button class="action primary" id="gen-auto" disabled>Generar M3U seleccionados</button>
+    </div>
+  </section>
+  <section id="manual" hidden>
+    <ul class="list" id="files" aria-label="Discos en orden"><li class="empty">Añade los discos en el orden en que deben cargarse</li></ul>
+    <div class="row">
+      <button class="action" id="add">Añadir discos</button>
+      <button class="action" id="remove">Quitar</button>
+      <button class="action" id="up">Subir</button>
+      <button class="action" id="down">Bajar</button>
+    </div>
+    <label class="hint" for="name">Nombre del archivo M3U (y de la subcarpeta de discos):</label>
+    <div class="row">
+      <input type="text" id="name" maxlength="200">
+      <button class="action primary" id="gen-manual">Generar M3U</button>
+    </div>
+  </section>
+</main>
+<div id="log" aria-live="polite"></div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let nextId = 1;
+const pending = new Map();
+window.reply = (id, value) => { const done = pending.get(id); pending.delete(id); if (done) done(value); };
+function call(cmd, args = {}) {
+  return new Promise((resolve) => {
+    const id = nextId++;
+    pending.set(id, resolve);
+    window.ipc.postMessage(JSON.stringify({ id, cmd, ...args }));
+  });
+}
+function log(text, kind = "") {
+  const p = document.createElement("p");
+  p.textContent = text;
+  if (kind) p.className = kind;
+  $("log").prepend(p);
+}
+function busy(on) { document.querySelectorAll("button.action").forEach((b) => { if (on) { b.dataset.was = b.disabled; b.disabled = true; } else { b.disabled = b.dataset.was === "true"; } }); }
+async function run(cmd, args) { busy(true); try { return await call(cmd, args); } finally { busy(false); } }
+
+document.querySelectorAll("nav button").forEach((tab) => tab.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach((t) => t.setAttribute("aria-selected", t === tab));
+  document.querySelectorAll("main section").forEach((s) => { s.hidden = s.id !== tab.dataset.panel; });
+}));
+
+// ---- Modo automático
+let scanned = { dir: "", games: [] };
+const chosen = new Set();
+function renderGames() {
+  const list = $("games");
+  list.replaceChildren();
+  if (!scanned.games.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = scanned.dir ? "No se encontraron juegos multidisco" : "Selecciona una carpeta para buscar juegos multidisco";
+    list.append(li);
+  }
+  for (const game of scanned.games) {
+    const li = document.createElement("li");
+    const blocked = game.conflicts.length > 0;
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = chosen.has(game.name);
+    box.disabled = blocked;
+    box.setAttribute("aria-label", game.name);
+    box.addEventListener("change", () => { box.checked ? chosen.add(game.name) : chosen.delete(game.name); update(); });
+    const title = document.createElement("span");
+    title.textContent = `${game.name} (${game.discs.length} discos)`;
+    const meta = document.createElement("span");
+    meta.className = blocked ? "warn" : "meta";
+    meta.textContent = blocked ? game.conflicts.join("; ") : game.discs.map((d) => d.file).join(" · ");
+    li.append(box, title, meta);
+    list.append(li);
+  }
+  update();
+}
+function update() {
+  const ready = scanned.games.filter((g) => !g.conflicts.length);
+  $("summary").textContent = scanned.dir ? `${scanned.games.length} juegos multidisco · ${chosen.size} seleccionados` : "";
+  $("gen-auto").disabled = chosen.size === 0;
+  $("all").disabled = ready.length === 0;
+  $("rescan").disabled = !scanned.dir;
+}
+function applyScan(result) {
+  if (!result || result.cancelled) return;
+  if (result.error) { log(result.error, "bad"); return; }
+  scanned = result;
+  $("dir").value = result.dir;
+  for (const name of [...chosen]) if (!result.games.some((g) => g.name === name && !g.conflicts.length)) chosen.delete(name);
+  (result.warnings || []).forEach((w) => log(w, "bad"));
+  renderGames();
+}
+function report(results) {
+  for (const r of results || []) {
+    if (r.ok) log(`${r.game}: creado ${r.playlist} (${r.moved} discos movidos a «${r.game}»)`, "ok");
+    else log(`${r.game}: ${r.error}`, "bad");
+  }
+}
+$("pick").addEventListener("click", async () => applyScan(await run("pickFolder")));
+$("rescan").addEventListener("click", async () => applyScan(await run("scan", { dir: scanned.dir })));
+$("all").addEventListener("click", () => { scanned.games.filter((g) => !g.conflicts.length).forEach((g) => chosen.add(g.name)); renderGames(); });
+$("gen-auto").addEventListener("click", async () => {
+  const result = await run("generateAuto", { dir: scanned.dir, games: [...chosen] });
+  if (result.error) { log(result.error, "bad"); return; }
+  report(result.results);
+  chosen.clear();
+  applyScan(result);
+});
+
+// ---- Modo manual
+let files = [];
+let selected = -1;
+function renderFiles() {
+  const list = $("files");
+  list.replaceChildren();
+  if (!files.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "Añade los discos en el orden en que deben cargarse";
+    list.append(li);
+  }
+  files.forEach((path, index) => {
+    const li = document.createElement("li");
+    li.textContent = `${index + 1}. ${path.split(/[\\/]/).pop()}`;
+    li.title = path;
+    if (index === selected) li.className = "selected";
+    li.addEventListener("click", () => { selected = index; renderFiles(); });
+    list.append(li);
+  });
+}
+function move(delta) {
+  const target = selected + delta;
+  if (selected < 0 || target < 0 || target >= files.length) return;
+  [files[selected], files[target]] = [files[target], files[selected]];
+  selected = target;
+  renderFiles();
+}
+$("add").addEventListener("click", async () => {
+  const result = await run("addFiles");
+  const fresh = (result.files || []).filter((f) => !files.includes(f));
+  files.push(...fresh);
+  if (fresh.length) log(`${fresh.length} archivos añadidos. Revisa que el orden es correcto.`);
+  renderFiles();
+});
+$("remove").addEventListener("click", () => { if (selected >= 0) { files.splice(selected, 1); selected = Math.min(selected, files.length - 1); renderFiles(); } });
+$("up").addEventListener("click", () => move(-1));
+$("down").addEventListener("click", () => move(1));
+$("gen-manual").addEventListener("click", async () => {
+  const result = await run("generateManual", { name: $("name").value, files });
+  if (result.cancelled) return;
+  if (result.error) { log(result.error, "bad"); return; }
+  report(result.results);
+  if (result.results.every((r) => r.ok)) { files = []; selected = -1; $("name").value = ""; renderFiles(); }
+});
+</script>
+</body>
+</html>
