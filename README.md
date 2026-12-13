@@ -8,7 +8,7 @@ Herramientas para inspeccionar y organizar ROMs. Todas son aplicaciones de Windo
 - **[Gestor de ROMs](src/rust/crates/gestor-roms/README.md)** detecta duplicados y gestiona partidas guardadas y trucos.
 - **[Retro M3U Organizer](src/rust/crates/m3u-organizer/README.md)** organiza juegos multidisco.
 
-Las versiones anteriores, en Python, siguen disponibles en las [publicaciones de GitHub](https://github.com/jcarlosab/romkit/releases) (por ejemplo, [Studio Base 1.2.2](https://github.com/jcarlosab/romkit/releases/download/v1.2.2/ROMKit-Studio-Base-1.2.2-windows-x64.exe)).
+Descarga los ejecutables de Windows en la [release 2.0.0](https://github.com/jcarlosab/romkit/releases/tag/v2.0.0). Cada uno es un único `.exe`, sin instalación.
 
 ## Estructura
 
