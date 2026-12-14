@@ -23,6 +23,7 @@ nav{display:flex;gap:4px;padding:10px 20px 0;flex-wrap:wrap}
 nav button{border-radius:7px 7px 0 0;border-bottom:none}
 nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:var(--bad);color:#fff;font-size:12px;margin-left:4px}
+.badge.warn{background:var(--warn);color:#111}
 main{padding:16px 20px 40px;max-width:1300px}
 .prog{height:6px;background:var(--bd);border-radius:3px;overflow:hidden;width:220px}
 .prog>div{height:100%;background:var(--acc);transition:width .3s}
@@ -156,7 +157,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmtSize = b => b >= 1<<30 ? (b/(1<<30)).toFixed(2)+' GB' : b >= 1<<20 ? (b/(1<<20)).toFixed(1)+' MB' : (b/1024).toFixed(0)+' KB';
 const fmtDate = t => new Date(t*1000).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'});
-let D = null, tab = 'resumen', sel = new Set(), filt = {sys:'', q:''};
+let D = null, tab = 'resumen', sel = new Set(), filt = {sys:'', q:'', kind:''};
 try { tab = localStorage.getItem('tab') || 'resumen'; } catch(e) {}
 
 async function api(p, body){
@@ -185,18 +186,21 @@ function render(){
   $('#root').textContent = D.root + (D.last_scan ? ' · último escaneo ' + fmtDate(D.last_scan) : '');
   const G = D.report.groups, W = D.report.warnings, newN = G.filter(g=>g.new).length;
   const sBad = S ? S.entries.filter(e=>!e.rom).length : 0;
-  const tabs = [['resumen','Resumen'],['dups','Duplicados',G.length],['avisos','Avisos',W.length],['biblio','Biblioteca'],['cuar','Cuarentena'],['saves','Guardados',sBad],['trucos','Trucos']];
-  $('#tabs').innerHTML = tabs.map(([k,l,n]) => `<button class="${k===tab?'on':''}" data-tab="${k}">${l}${n?`<span class="badge">${n}</span>`:''}</button>`).join('');
+  const nExact = G.filter(g=>g.kind==='exact').length, nVer = G.length - nExact;
+  // Rojo: copias idénticas. Ámbar: solo hay versiones del mismo juego que revisar.
+  const tabs = [['resumen','Resumen'],['dups','Duplicados',nExact||nVer,nExact?'':'warn'],['avisos','Avisos',W.length],['biblio','Biblioteca'],['cuar','Cuarentena'],['saves','Guardados',sBad],['trucos','Trucos']];
+  $('#tabs').innerHTML = tabs.map(([k,l,n,c]) => `<button class="${k===tab?'on':''}" data-tab="${k}">${l}${n?`<span class="badge ${c||''}">${n}</span>`:''}</button>`).join('');
   ({resumen:rResumen, dups:rDups, avisos:rAvisos, biblio:rBiblio, cuar:rCuar, saves:rSaves, trucos:rTrucos}[tab] || rResumen)();
 }
 
 function newBanner(){
-  const n = D.report.groups.filter(g=>g.new).length;
+  const n = D.report.groups.filter(g=>g.new && g.kind==='exact').length;
   return n ? `<div class="alert new">🔔 <b>${n} duplicado(s) nuevo(s)</b> desde el último escaneo. <button class="lnk" data-tab="dups">Ver</button></div>` : '';
 }
 
 function rResumen(){
-  const F = D.files, G = D.report.groups;
+  const F = D.files, G = D.report.groups.filter(g=>g.kind==='exact');
+  const V = D.report.groups.filter(g=>g.kind==='version');
   const bySys = {};
   F.forEach(f => { const s = bySys[f.system] ||= {n:0, b:0, d:0}; s.n++; s.b += f.size; });
   G.forEach(g => bySys[g.system] && (bySys[g.system].d += g.members.length - 1));
@@ -206,6 +210,7 @@ function rResumen(){
   <div class="grid" style="margin-bottom:16px">
     <div class="card"><div class="mut">ROMs</div><div class="stat">${F.length.toLocaleString('es-ES')}</div><div class="mut">${fmtSize(total)}</div></div>
     <div class="card"><div class="mut">Grupos duplicados</div><div class="stat" style="color:var(--bad)">${G.length}</div><div class="mut">copias idénticas</div></div>
+    <div class="card"><div class="mut">Mismo juego, distinta versión</div><div class="stat" style="color:var(--warn)">${V.length}</div><div class="mut">revísalos tú: no son copias</div></div>
     <div class="card"><div class="mut">Espacio recuperable</div><div class="stat">${fmtSize(wasted)}</div><div class="mut">conservando una copia de cada</div></div>
     <div class="card"><div class="mut">Avisos</div><div class="stat">${D.report.warnings.length}</div><div class="mut">archivos raros o mal ubicados</div></div>
   </div>
@@ -219,31 +224,38 @@ function sysOptions(){
   return `<select id="fsys"><option value="">Todos los sistemas</option>${ss.map(s=>`<option ${s===filt.sys?'selected':''}>${esc(s)}</option>`).join('')}</select>`;
 }
 
+// Lo que distingue a cada versión: sus etiquetas y la versión detectada si va fuera de ellas.
+function versionTags(f){
+  const t = f.version_txt && !f.tags.some(x => x.includes(f.version_txt)) ? [f.version_txt, ...f.tags] : f.tags;
+  return t.join(' · ') || 'sin etiquetas';
+}
+
 function rDups(){
   const F = Object.fromEntries(D.files.map(f=>[f.id,f]));
-  let G = D.report.groups.filter(g => (!filt.sys || g.system===filt.sys) && (!filt.q || g.label.toLowerCase().includes(filt.q.toLowerCase())));
-  G.sort((a,b) => (b.new-a.new) || a.system.localeCompare(b.system) || a.label.localeCompare(b.label));
+  let G = D.report.groups.filter(g => (!filt.kind || g.kind===filt.kind) && (!filt.sys || g.system===filt.sys) && (!filt.q || g.label.toLowerCase().includes(filt.q.toLowerCase())));
+  G.sort((a,b) => (a.kind!==b.kind ? (a.kind==='exact'?-1:1) : 0) || (b.new-a.new) || a.system.localeCompare(b.system) || a.label.localeCompare(b.label));
   $('#main').innerHTML = newBanner() + `
   <div class="toolbar">
     ${sysOptions()}
+    <select id="fkind"><option value="">Todos los tipos</option><option value="exact" ${filt.kind==='exact'?'selected':''}>Copias idénticas</option><option value="version" ${filt.kind==='version'?'selected':''}>Mismo juego, distinta versión</option></select>
     <input id="fq" placeholder="Buscar juego…" value="${esc(filt.q)}">
     <span class="sp"></span>
-    <button id="autosel">Marcar todas menos la recomendada</button>
+    <button id="autosel" title="Solo en copias idénticas">Marcar copias idénticas menos la recomendada</button>
     <button class="dan" id="move" ${sel.size?'':'disabled'}>Mover ${sel.size||''} a _Duplicados</button>
   </div>
-  <p class="mut" style="margin-top:0">Solo se agrupan archivos con el mismo contenido (se comparan por hash completo). En verde, la copia que se recomienda conservar: la que tiene la extensión propia del sistema y el nombre más completo. Nada se borra: lo que muevas va a <b>_Duplicados</b> y puedes restaurarlo.</p>
+  <p class="mut" style="margin-top:0"><b>Copia idéntica</b>: mismo contenido (hash completo). En verde, la copia que se recomienda conservar: la que tiene la extensión propia del sistema y el nombre más completo. <b>Mismo juego, distinta versión</b>: mismo título en el mismo sistema pero contenido distinto (revisión, región, traducción o hack); no se recomienda ninguna, marca tú la que sobre. Nada se borra: lo que muevas va a <b>_Duplicados</b> y puedes restaurarlo.</p>
   ${G.length ? G.map(g => `
   <div class="grp">
     <h3>${esc(g.label)} <span class="pill">${esc(g.system)}</span>
-      <span class="pill exact">Copia idéntica</span>
+      <span class="pill ${g.kind}">${g.kind==='exact'?'Copia idéntica':'Mismo juego, distinta versión'}</span>
       ${g.new?'<span class="pill new">Nuevo</span>':''}
-      <span class="sp"></span><span class="mut" style="font-weight:400;font-size:12px">${fmtSize(g.wasted)} recuperables</span></h3>
+      <span class="sp"></span>${g.kind==='exact'?`<span class="mut" style="font-weight:400;font-size:12px">${fmtSize(g.wasted)} recuperables</span>`:''}</h3>
     ${g.note ? `<div class="alert" style="border-color:var(--bad);margin:10px 12px">⚠ ${esc(g.note)}</div>` : ''}
     <table>${g.members.map(id => { const f = F[id], k = id===g.keep; return `
       <tr class="${k?'keep':''}">
         <td style="width:28px"><input type="checkbox" data-id="${id}" ${sel.has(id)?'checked':''}></td>
         <td class="nm">${esc(f.name)} ${k?`<span class="pill keep">✓ Conservar</span>`:''} ${f.flags.map(x=>`<span class="pill">${esc(x)}</span>`).join(' ')}</td>
-        <td class="hide-s mut">${esc(f.version_txt)}</td>
+        <td class="hide-s mut">${esc(g.kind==='version' ? versionTags(f) : f.version_txt)}</td>
         <td class="r">${fmtSize(f.size)}</td>
         <td class="r mut hide-s">${fmtDate(f.mtime)}</td>
         <td class="r"><button class="lnk" data-reveal="${esc(f.path)}">Abrir carpeta</button></td>
@@ -293,6 +305,7 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id==='fsys') { filt.sys = e.target.value; render(); }
+  if (e.target.id==='fkind') { filt.kind = e.target.value; render(); }
   if (e.target.dataset.id) { const id = +e.target.dataset.id; e.target.checked ? sel.add(id) : sel.delete(id); const b = $('#move'); b.disabled = !sel.size; b.textContent = `Mover ${sel.size||''} a _Duplicados`; }
 });
 let qT; document.addEventListener('input', e => { if (e.target.id==='fq') { clearTimeout(qT); qT = setTimeout(() => { filt.q = e.target.value; render(); const i=$('#fq'); i.focus(); i.setSelectionRange(i.value.length,i.value.length); }, 250); } });

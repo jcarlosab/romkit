@@ -21,10 +21,12 @@ GestorRoms.exe --port 9000 --no-browser   solo el servidor, sin ventana ni naveg
 
 ## Pestañas
 
-- **Resumen / Duplicados / Avisos / Biblioteca / Cuarentena**: duplicados con el mismo contenido
-  (mismo tamaño, hash rápido y hash completo; un nombre parecido no basta, así que hacks,
-  traducciones y revisiones no se agrupan) y avisos de archivos raros, mal ubicados o discos que
-  faltan. Lo que muevas va a `G:\Roms\_Duplicados` y se puede restaurar.
+- **Resumen / Duplicados / Avisos / Biblioteca / Cuarentena**: dos tipos de grupo, separados.
+  *Copia idéntica*: mismo contenido (mismo tamaño, hash rápido y hash completo), con la copia que
+  se recomienda conservar. *Mismo juego, distinta versión*: mismo título y disco en el mismo
+  sistema pero contenido distinto (revisión, región, traducción o hack); solo informa, con las
+  etiquetas que distinguen cada archivo, y no recomienda ninguno. También avisa de archivos raros,
+  mal ubicados o discos que faltan. Lo que muevas va a `G:\Roms\_Duplicados` y se puede restaurar.
 - **Guardados**: partidas y save states de DuckStation, PPSSPP, Dolphin, Azahar/Citra, Vita3K,
   PCSX2, RetroArch… asociados a su ROM, con imagen (icono PSP, captura de PPSSPP y DuckStation,
   icono de tarjeta PS1), copias de seguridad con fecha, restauración y cuarentena.
