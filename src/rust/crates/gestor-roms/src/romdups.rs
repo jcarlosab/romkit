@@ -1,6 +1,7 @@
 //! Escaneo de la colección de ROMs: duplicados exactos (mismo tamaño, hash rápido y hash
-//! completo) y avisos (archivos raros, mal ubicados, discos que faltan). Los nombres
-//! parecidos no bastan: hacks, traducciones y revisiones distintas no son duplicados.
+//! completo), versiones del mismo juego (mismo título en el mismo sistema, contenido
+//! distinto; solo informativo, sin copia recomendada) y avisos (archivos raros, mal
+//! ubicados, discos que faltan).
 //! Nunca borra: los duplicados se mueven a <raíz>/_Duplicados y se pueden restaurar.
 
 use regex::Regex;
@@ -116,7 +117,6 @@ pub struct RomFile {
     #[serde(skip)]
     pub version: Vec<u64>,
     pub version_txt: String,
-    #[serde(skip)]
     pub tags: Vec<String>,
     pub flags: Vec<String>,
     pub ext: String,
@@ -672,6 +672,29 @@ fn analyze(files: &[RomFile], known_groups: &mut Vec<String>) -> Report {
         groups.push(gr);
     }
 
+    // Mismo juego (título normalizado y disco) en el mismo sistema con contenido distinto:
+    // revisiones, regiones, traducciones o hacks. Se muestran aparte y sin copia recomendada,
+    // porque solo el usuario sabe cuál quiere conservar.
+    let exact_sets: Vec<HashSet<usize>> = groups.iter().map(|g| g.members.iter().copied().collect()).collect();
+    let mut by_title: BTreeMap<(String, &str, &str), Vec<&RomFile>> = BTreeMap::new();
+    for f in files {
+        if f.ext.is_empty() || JUNK_EXTS.contains(&f.ext.as_str()) {
+            continue;
+        }
+        by_title.entry((f.system.to_lowercase(), f.key.as_str(), f.disc.as_str())).or_default().push(f);
+    }
+    for ((_, _, disc), g) in by_title.into_iter().filter(|(_, g)| g.len() > 1) {
+        let ids: HashSet<usize> = g.iter().map(|m| m.id).collect();
+        if exact_sets.iter().any(|s| ids.is_subset(s)) {
+            continue;
+        }
+        let label = if disc.is_empty() { g[0].title.clone() } else { format!("{} (Disco {disc})", g[0].title) };
+        let mut gr = mk_group("version", g, label);
+        gr.keep = None;
+        gr.wasted = 0;
+        groups.push(gr);
+    }
+
     // avisos
     let mut warnings = Vec::new();
     for f in files {
@@ -771,8 +794,13 @@ mod tests {
 
     /// Los nombres parecidos (hacks, revisiones, traducciones) no forman grupo; solo el
     /// mismo contenido (hash completo) cuenta como duplicado.
+    fn sorted(mut ids: Vec<usize>) -> Vec<usize> {
+        ids.sort();
+        ids
+    }
+
     #[test]
-    fn duplicados_solo_por_contenido() {
+    fn identicos_por_contenido_y_versiones_aparte() {
         let files = vec![
             rom(0, "Synthetic Quest.sfc", Some("aaa")),
             rom(1, "Synthetic Quest (Fan Hack v1.3).smc", Some("bbb")),
@@ -781,11 +809,31 @@ mod tests {
             rom(4, "Otro Nombre Cualquiera.sfc", Some("aaa")),
         ];
         let report = analyze(&files, &mut Vec::new());
-        assert_eq!(report.groups.len(), 1);
-        let group = &report.groups[0];
-        assert_eq!(group.kind, "exact");
-        let mut members = group.members.clone();
-        members.sort();
-        assert_eq!(members, vec![0, 4]);
+        assert_eq!(report.groups.len(), 2);
+        let exact = report.groups.iter().find(|g| g.kind == "exact").unwrap();
+        assert_eq!(sorted(exact.members.clone()), vec![0, 4]);
+        assert!(exact.keep.is_some());
+        let version = report.groups.iter().find(|g| g.kind == "version").unwrap();
+        assert_eq!(sorted(version.members.clone()), vec![0, 1, 2, 3]);
+        assert_eq!(version.keep, None, "las versiones no recomiendan ninguna copia");
+        assert_eq!(version.wasted, 0);
+    }
+
+    #[test]
+    fn versiones_con_puntuacion_distinta_y_discos_separados() {
+        let files = vec![
+            rom(0, "Synthetic Saga - Black 2.sfc", Some("aaa")),
+            rom(1, "Synthetic Saga Black 2.sfc", Some("bbb")),
+            rom(2, "Synthetic Epic (Disc 1).sfc", None),
+            rom(3, "Synthetic Epic (Disc 2).sfc", None),
+            rom(4, "Synthetic Twin.sfc", Some("ccc")),
+            rom(5, "Synthetic Twin (USA).sfc", Some("ccc")),
+        ];
+        let report = analyze(&files, &mut Vec::new());
+        let kinds: Vec<(&str, Vec<usize>)> =
+            report.groups.iter().map(|g| (g.kind.as_str(), sorted(g.members.clone()))).collect();
+        // Título igual salvo puntuación: versión. Discos distintos: nada. Idénticos con el
+        // mismo título: solo el grupo exacto, sin repetirlo como versión.
+        assert_eq!(kinds, vec![("exact", vec![4, 5]), ("version", vec![0, 1])]);
     }
 }
